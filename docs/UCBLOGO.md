@@ -10,8 +10,11 @@ behaviour is fine.
 ## Build (macOS, terminal only)
 
 Source: <https://github.com/jrincayc/ucblogo-code>, tag `version_6.2.5`
-(commit a021543). No graphics, no wxWidgets, no docs:
+(commit a021543). No graphics, no wxWidgets, no docs. `configure` needs
+the autoconf-archive macros (`AX_CFLAGS_WARN_ALL`, `AX_CHECK_COMPILE_FLAG`)
+as well as autoconf and automake:
 
+    brew install autoconf automake autoconf-archive
     git clone https://github.com/jrincayc/ucblogo-code.git ~/opt/src/ucblogo
     cd ~/opt/src/ucblogo && git checkout version_6.2.5
     autoreconf --install
