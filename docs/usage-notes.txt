@@ -1,0 +1,4 @@
+Missing commands - cursor, setcursor, buried etc..
+String comparisons
+sorting
+Accidental ~ at prompt can get user stuck - control-C to break out with 
