@@ -15,5 +15,9 @@ UCBLogo 6.2.5.
   at the first win found. Picks the same moves as `tictactoe.lg`. On the
   X16 the first reply takes 2-3 minutes, the rest under a second.
   `fastplay` to play.
+- `sort.lg` — `SORT list` for any Logo values (numbers, words, lists,
+  arrays, mixed), or `(SORT list test)` with your own before-test; a
+  merge sort. Output identical to UCBLogo. Moves to `lib/LOGOLIB/`
+  once memory and the assembly rewrites are settled.
 - `check/` — checks run by `tools/check_examples.sh` (fast vs plain
   moves; a scripted game against UCBLogo).

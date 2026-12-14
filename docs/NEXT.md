@@ -638,6 +638,10 @@ About 120 real gaps (~70 features, many are aliases):
     cheap ones: `BURIED`, `CLEARTEXT`/`CT`, `CURSOR`, `SETCURSOR`.
     3. Pen and graphics names after 8c/8d. Work resumes in a day or two,
     after Tim's usage limit resets.
+  - **SORT (2026-12-14):** `examples/sort.lg`, a general merge sort
+    (any values, optional before-test; identical to UCBLogo). Tim: move
+    it to `lib/LOGOLIB/` after the memory work and the choice of which
+    functions to rewrite in assembly.
   - **Also next session: test the joysticks by hand.** Tim has two
     controllers charged, a Nintendo Switch controller and an Xbox
     controller. `make run RUN_FLAGS=-joy1` (and `-joy2` for the second),

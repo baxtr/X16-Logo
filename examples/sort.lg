@@ -1,0 +1,53 @@
+; sort.lg -- a general SORT for any Logo values, in X16 Logo.
+;
+; A merge sort that takes the comparison as an input. Without one it
+; uses ORDER, which puts numbers first (by value, so 9 before 10), then
+; words (alphabetical, BEFOREP), then lists, then arrays; lists and
+; arrays compare item by item, a shorter one first when it starts the
+; longer. Not stable: equal items may change places.
+;
+;   sort [banana 42 [x y] apple 7 []]   [7 42 apple banana [] [x y]]
+;   (sort [10 9 100 -3] [[a b] greaterp :a :b])          [100 10 9 -3]
+;   (sort [pear apple fig] [[a b] lessp count :a count :b])  [fig pear apple]
+;
+; The second input needs the parentheses: SORT takes one input by
+; default. To go in lib/LOGOLIB/ later (docs/NEXT.md).
+
+to sort :list [:before "order]
+  if emptyp :list [output :list]
+  if emptyp butfirst :list [output :list]
+  localmake "halves split :list [] []
+  output merge (sort first :halves :before) (sort last :halves :before) :before
+end
+
+to split :list :a :b
+  if emptyp :list [output list :a :b]
+  output split butfirst :list :b fput first :list :a
+end
+
+to merge :a :b :before
+  if emptyp :a [output :b]
+  if emptyp :b [output :a]
+  if (invoke :before first :b first :a) [output fput first :b merge :a butfirst :b :before]
+  output fput first :a merge butfirst :a :b :before
+end
+
+; numbers < words < lists < arrays; lists and arrays item by item
+to order :a :b
+  if and numberp :a numberp :b [output lessp :a :b]
+  if not equalp rank :a rank :b [output lessp rank :a rank :b]
+  if wordp :a [output beforep :a :b]
+  if arrayp :a [output order arraytolist :a arraytolist :b]
+  if emptyp :a [output not emptyp :b]
+  if emptyp :b [output "false]
+  if order first :a first :b [output "true]
+  if order first :b first :a [output "false]
+  output order butfirst :a butfirst :b
+end
+
+to rank :x
+  if numberp :x [output 1]
+  if wordp :x [output 2]
+  if listp :x [output 3]
+  output 4
+end
