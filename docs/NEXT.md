@@ -587,6 +587,64 @@ Tim asked whether there is a line primitive independent of the turtle
   with screen checksums (same Bresenham walk on host and X16), and the
   usual make-every-command-fail error checks.
 
+**Missing UCBLogo names (Tim, 2026-12-14; from docs/usage-notes.txt
+"cursor, setcursor, buried").** Compared names only: `src/prims/table.c`
++ `lib/LOGOLIB/` against 6.2.5's `init.c` table + `logolib/`. 167 of
+~440 UCBLogo names are absent here; ~45 of those don't count (infix
+operators and `TO`, handled by the parser; the object system, only
+with `--enable-objects`; wxWidgets-only window/font/picture commands).
+About 120 real gaps (~70 features, many are aliases):
+- *Text screen:* `CLEARTEXT CT CURSOR SETCURSOR SETMARGINS SETTEXTCOLOR
+  SETTC STANDOUT`
+- *Workspace:* `BURIED BURYALL BURYNAME UNBURYALL UNBURYNAME NAMELIST
+  PLLIST PON POPL SAVEL`
+- *Debugging:* `TRACE UNTRACE TRACED TRACEDP STEP UNSTEP STEPPED
+  STEPPEDP PAUSE CO CONTINUE`
+- *Control:* `GOTO TAG RUNRESULT CASE COND .MAYBEOUTPUT ?` (`?1` slot)
+- *Pen:* `PENPAINT PPT PENERASE PE PENREVERSE PX PENMODE PEN SETPEN
+  PENSIZE SETPENSIZE PENPATTERN SETPENPATTERN`
+- *Other graphics:* `ARC TOWARDS BG BACKGROUND SETBG SETBACKGROUND PALETTE
+  SETPALETTE SCRUNCH SETSCRUNCH REFRESH NOREFRESH LABELSIZE SETLABELHEIGHT`
+- *Files:* `DRIBBLE NODRIBBLE OPENUPDATE READPOS SETREADPOS WRITEPOS
+  SETWRITEPOS READRAWLINE ERASEFILE ERF FILEP FILEQ EDITFILE PREFIX
+  SETPREFIX`
+- *Bits:* `BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT`
+- *Parsing/words:* `PARSE RUNPARSE RAWASCII BACKSLASHEDP BACKSLASHEDQ
+  VBARREDP VBARRED? QREST`
+- *Misc/host:* `TIME RERANDOM ARITY GC HELP SHELL SETEDITOR SETLIBLOC
+  SETHELPLOC SETTEMPLOC SETCSLSLOC CSLSLOAD FULLTEXT LINEP .SETSEGMENTSIZE`
+- **Lower priority, to discuss with Tim (decided 2026-12-14):** macros
+  (`.MACRO .DEFMACRO MACROP MACRO? MACROEXPAND`, backquote) and the
+  object system (`ASK TALKTO KINDOF ONEOF HAVE SELF PARENTS SOMETHING
+  ...`).
+- **Clash with the rest of Step 8:**
+  - *Resident room is the shared limit.* Every primitive costs about
+    8 bytes of table plus its name (both resident), ~15 bytes. C stack
+    room is 1,295 and the build fails below 1,024: about 18 more names
+    in all. 8c (turtle commands), the turtle-free LINE/SETPIXEL/PIXEL/
+    FILLAT and 8d all need some. Before adding many names, free
+    resident room (e.g. move primitive names out of resident RAM), which
+    helps Step 8 as well.
+  - *Pen and graphics names belong with 8c/8d:* pen mode, pen size, BG,
+    PALETTE, TOWARDS and ARC are per-turtle state (8c) or depend on the
+    640x480 4-colour mode (8d). Do them with or after those.
+  - *Text screen:* `SETCURSOR`/`CURSOR`/`SETMARGINS` depend on the text
+    area's size, which 8d's mode changes; small, decide the coordinate
+    range with 8d in mind.
+  - *Independent of Step 8 (only room and a code bank):* bury, trace/
+    step, bit ops, `TIME`, files, parsing.
+  - **Agreed order (Tim, 2026-12-14):** 1. 8c's code bank 14, and free
+    resident room (e.g. primitive names out of resident RAM). 2. The
+    cheap ones: `BURIED`, `CLEARTEXT`/`CT`, `CURSOR`, `SETCURSOR`.
+    3. Pen and graphics names after 8c/8d. Work resumes in a day or two,
+    after Tim's usage limit resets.
+  - **Also next session: test the joysticks by hand.** Tim has two
+    controllers charged, a Nintendo Switch controller and an Xbox
+    controller. `make run RUN_FLAGS=-joy1` (and `-joy2` for the second),
+    then `forever [show joystick 1 wait 10]`: note which physical
+    button shows which name for each controller (x16emu maps by
+    position, SNES layout), and record the result in this file.
+
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
 the 640x480 4-colour mode needs), **bitmap fills** (needs picture
