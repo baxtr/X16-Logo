@@ -969,6 +969,16 @@ background queue), Step 7 editor/`SAVE`/`LOAD`, Step 8 extras (`FILL`,
 mouse/joystick, ROM cartridge), Step 9 games (sprite motion, `WHEN`
 events, tiles), §11 Forth.
 
+Compatibility:
+- **Compare error messages across the language (Tim, 2026-12-15).** 7e
+  matched the wording; this is about *which* error is reported first.
+  Found by chance: `print :my-var` (Tim trying a dashed name from
+  *Symbolic Computing*, maybe pseudocode) gives UCBLogo "my has no
+  value" but ours "I don't know how to var": both read `:my - var`, but
+  we check the procedure name before evaluating the variable. Sweep the
+  primitives and common mistakes with `make ucb-compare`, list the
+  differences, and decide which to match.
+
 Housekeeping:
 - `.elf` side files read back as zeros on the exFAT volume; the build
   keeps a `cp` copy (`LOGO.elf`). Re-test if macOS's exFAT driver
