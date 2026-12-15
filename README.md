@@ -36,8 +36,8 @@ the turtle went round in the colour and outlines it in the pen colour),
 the X16's 8×8 font), the mouse (`MOUSEPOS`, `CLICKPOS`, `BUTTONP/BUTTON?`,
 `BUTTON`; the pointer appears when one is first used), joysticks
 (`JOYSTICK n` outputs the buttons held, e.g. `[up a]`; `JOYSTICKP n`; 0 is
-the keyboard, 1–4 controllers; `make run RUN_FLAGS=-joy1` puts a game
-controller on 1 in the emulator), and the screen
+the keyboard, 1–4 controllers; see [Running in the emulator](#running-in-the-emulator)
+for game controllers), and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text
 lines below). The screen is 320×240 with the origin in the middle; positions
@@ -127,6 +127,45 @@ make emu-test   # unattended hardware self-test in x16emu
 make emu-logo-test  # run tests/*.lg in x16emu (EMU_RAM=512 for 512 KB)
 make size       # section sizes of the X16 build
 ```
+
+### Running in the emulator
+
+`make run` starts x16emu with `-scale 2`. `RUN_FLAGS` passes more x16emu
+options:
+
+```sh
+make run RUN_FLAGS=-joy1                  # a game controller as joystick 1
+make run RUN_FLAGS="-joy1 -joy2"          # two controllers, joysticks 1 and 2
+make run RUN_FLAGS="-joy1 -sound none"    # options can be combined
+```
+
+`-joy1` to `-joy4` connect up to four controllers, one per port.
+`JOYSTICK 0` is the keyboard joystick and is always there (arrows, Z = B,
+X = A, A = Y, S = X, D = L, C = R, Enter = Start, Shift = Select).
+
+x16emu maps a modern controller onto an SNES controller **by position**:
+the bottom face button is SNES B, the right one A, the left one Y and the
+top one X. Logo reports the SNES names, so:
+
+- **Xbox (and other Xbox-layout controllers):** the buttons are in the
+  right places, but their letters are the other way round from the SNES
+  (the Xbox A button gives `b`, X gives `y`, and so on). Nothing can be
+  changed to fix this; the SNES letters are the ones a program sees on
+  real hardware.
+- **Nintendo Switch:** its letters match the SNES, but SDL reports
+  Nintendo buttons by their printed letters, so by default A/B and X/Y
+  come out swapped. Tell SDL to report positions instead and the
+  letters match:
+
+  ```sh
+  SDL_GAMECONTROLLER_USE_BUTTON_LABELS=0 make run RUN_FLAGS="-joy1 -joy2"
+  ```
+
+  This setting is harmless for an Xbox controller, so it can be used
+  when one of each is connected.
+
+`forever [show list joystick 1 joystick 2 wait 10]` shows what each
+controller is sending (Ctrl+C stops it).
 
 `tools/emu_bench.sh build/x16test` times `tests/bench/*.lg` at real X16
 speed (run `make emu-logo-test` first to build `build/x16test`).

@@ -111,8 +111,9 @@ test: $(HOST_BIN) $(LIB_INDEX)
 gc-stress: $(HOST_BIN) $(LIB_INDEX)
 	@LOGO_GC_STRESS=1 LOGO_BANKS=36 tools/run_tests.sh $(HOST_BIN)
 
-# extra emulator options, e.g. make run RUN_FLAGS=-joy1 (a game
-# controller as joystick 1)
+# extra emulator options, e.g. make run RUN_FLAGS="-joy1 -joy2" (game
+# controllers as joysticks 1 and 2). For a Switch controller, also set
+# SDL_GAMECONTROLLER_USE_BUTTON_LABELS=0 (README, Running in the emulator).
 RUN_FLAGS ?=
 run: $(X16_PRG) $(X16_BNK)
 	"$(X16EMU)" -fsroot $(X16_DIR) -prg $(X16_PRG) -run -scale 2 $(RUN_FLAGS)

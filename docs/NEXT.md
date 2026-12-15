@@ -642,12 +642,14 @@ About 120 real gaps (~70 features, many are aliases):
     (any values, optional before-test; identical to UCBLogo). Tim: move
     it to `lib/LOGOLIB/` after the memory work and the choice of which
     functions to rewrite in assembly.
-  - **Also next session: test the joysticks by hand.** Tim has two
-    controllers charged, a Nintendo Switch controller and an Xbox
-    controller. `make run RUN_FLAGS=-joy1` (and `-joy2` for the second),
-    then `forever [show joystick 1 wait 10]`: note which physical
-    button shows which name for each controller (x16emu maps by
-    position, SNES layout), and record the result in this file.
+  - **Joysticks hand-tested (Tim, 2026-12-15): done.** Switch and Xbox
+    controllers together (`RUN_FLAGS="-joy1 -joy2"`), and the keyboard
+    joystick's keys. x16emu maps by position (SDL A/B/X/Y -> SNES
+    B/A/Y/X), so at first A/B and X/Y came out swapped on both. With
+    `SDL_GAMECONTROLLER_USE_BUTTON_LABELS=0` the Switch reports its own
+    letters; the Xbox has every button in the SNES place, with the
+    Xbox letters the other way round (expected; not ours to fix). Written
+    up in README, "Running in the emulator".
 
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
