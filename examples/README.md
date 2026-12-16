@@ -14,6 +14,14 @@ Teaching examples (Step 9: heavily commented, to read top to bottom):
   `check/noughts.lg` plays every possible game against it: it never
   loses (`tools/check_examples.sh`).
 
+- `worm.lg` — steer a growing worm round a walled garden: `WORM`, arrow
+  keys or W A S D. Shows tiles as the game's board and memory (`TILE`
+  reads what is in a cell), a queue kept in two arrays used as a ring,
+  one game step in a few lines, reading keys (with the rule that stops
+  a worm reversing), and timing with `WHEN [every n]` (swapped for a
+  faster handler as the worm grows). `check/worm.lg` plays a scripted
+  game (`check/worm.expected`).
+
 Other examples:
 
 - `tictactoe.lg` — unbeatable tic-tac-toe by minimax, after chapter 11 of

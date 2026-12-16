@@ -1,0 +1,232 @@
+; worm.lg -- steer a hungry worm round a walled garden
+; =======================================================
+;
+; A teaching example for X16 Logo. Load it and type WORM:
+;
+;     load "examples/worm.lg
+;     worm
+;
+; Steer with the arrow keys (or W A S D). Eat the food to grow; every
+; third meal the worm speeds up. Don't hit the wall or yourself!
+;
+; What this program shows, in the order it appears below:
+;
+;   1. TILES as a game board: the walls, the worm and the food are
+;      all tiles in the 40 x 25 grid, and TILE tells us what is in a
+;      cell, so the board is also the game's memory of where things are.
+;   2. A QUEUE kept in ARRAYS: the worm's body is a list of cells we
+;      add to at the head and take from at the tail. Arrays used as a
+;      "ring" make both ends quick, however long the worm grows.
+;   3. One STEP of the game, the heart of it, in a few lines.
+;   4. Reading KEYS, and a rule that stops the worm reversing into
+;      itself.
+;   5. EVENTS that keep time: WHEN [every n] runs STEP every n frames
+;      (a frame is 1/60 of a second); to speed up, the game swaps that
+;      handler for a faster one.
+;
+; Read it top to bottom; each section says what it is for.
+
+
+; ---- 1. The garden ----------------------------------------------------
+;
+; The grid is 40 columns (0-39) by 25 rows (0-24), counted from the top
+; left. Each tile is an 8 x 8 picture: X for a lit dot, . for an empty
+; one. TILE [col row] reports which tile is in a cell (0 for none), so
+; we give each kind of thing its own tile number and never need a
+; separate map of the garden.
+
+make "wall 1
+make "body 2
+make "head 3
+make "food 4
+
+to setup.tiles
+deftile :wall [XXXXXXX. XXXXXXX. XXXXXXX. ........ XXX.XXXX XXX.XXXX XXX.XXXX ........]
+deftile :body [..XXXX.. .XXXXXX. XXXXXXXX XXXXXXXX XXXXXXXX XXXXXXXX .XXXXXX. ..XXXX..]
+deftile :head [..XXXX.. .XXXXXX. XX.XX.XX XXXXXXXX XXXXXXXX X.XXXX.X .X....X. ..XXXX..]
+deftile :food [....X... ...X.... .XX.XX.. XXXXXXX. XXXXXXX. XXXXXXX. .XXXXX.. ..X.X...]
+end
+
+to build.walls
+; bricks round the edge, in red (colour 2) on transparent (0)
+cleartiles
+repeat 40 [
+  (settile (list repcount - 1 0) :wall 2 0)
+  (settile (list repcount - 1 24) :wall 2 0)
+]
+repeat 23 [
+  (settile (list 0 repcount) :wall 2 0)
+  (settile (list 39 repcount) :wall 2 0)
+]
+end
+
+
+; ---- 2. The worm: a queue in two arrays ---------------------------------
+;
+; The worm is a line of cells, oldest (the tail) to newest (the head).
+; Each step adds a cell at the head and, unless it has just eaten,
+; removes one at the tail: a QUEUE, first in, first out.
+;
+; We keep the cells' columns in one array and their rows in another,
+; and two counters: :FRONT, how many cells have ever been added, and
+; :BACK, how many have been removed. The worm is the cells numbered
+; :BACK+1 to :FRONT. Cell number n lives in array slot
+; (n mod 1000) + 1, so slots are used again once the tail has left
+; them: a "ring". 1000 slots is the whole garden, more than the worm
+; could ever need. Adding or removing a cell takes the same time
+; however long the worm is, which a list (where LPUT copies it)
+; wouldn't.
+
+make "slots 1000
+
+to slot :n
+; which array slot cell number :n lives in
+output 1 + remainder :n :slots
+end
+
+to new.worm
+make "xs array :slots
+make "ys array :slots
+make "front 0
+make "back 0
+end
+
+to add.head :x :y
+; a new cell at the head of the queue
+make "front :front + 1
+setitem slot :front :xs :x
+setitem slot :front :ys :y
+end
+
+to remove.tail
+; the oldest cell leaves the queue, and its tile goes
+make "back :back + 1
+settile (list item slot :back :xs item slot :back :ys) 0
+end
+
+to worm.length
+output :front - :back
+end
+
+
+; ---- 3. One step ---------------------------------------------------------
+;
+; The worm's head is at (:HX, :HY) and moves by (:DX, :DY) each step:
+; (1, 0) is right, (-1, 0) left, (0, -1) up, (0, 1) down (rows count
+; down the screen).
+
+to step
+localmake "x :hx + :dx
+localmake "y :hy + :dy
+localmake "there tile (list :x :y)        ; what's in the next cell?
+if or :there = :wall :there = :body [crash stop]
+(settile (list :hx :hy) :body 5 0)        ; the old head becomes body
+make "hx :x
+make "hy :y
+add.head :x :y
+(settile (list :x :y) :head 13 0)         ; the new head, light green
+make "lastdx :dx                          ; which way it really went
+make "lastdy :dy                          ; (see STEER)
+ifelse :there = :food [eat] [remove.tail]
+end
+
+
+; ---- 4. Steering ---------------------------------------------------------
+;
+; READCHAR gives the key pressed; ASCII turns it into a number, so the
+; arrow keys can be told apart: 145 up, 17 down, 157 left, 29 right.
+; W A S D work too.
+;
+; A worm can't turn straight back into itself. Compare with the way it
+; last MOVED (:LASTDX, :LASTDY), not the way it was last told to go:
+; two quick key presses between steps (up, then left while moving right)
+; would otherwise sneak a reversal through.
+
+to steer :key
+localmake "k ascii :key
+if or :k = 145 memberp :key [w W] [turn 0 -1]
+if or :k = 17 memberp :key [s S] [turn 0 1]
+if or :k = 157 memberp :key [a A] [turn -1 0]
+if or :k = 29 memberp :key [d D] [turn 1 0]
+end
+
+to turn :x :y
+if and (:x + :lastdx) = 0 (:y + :lastdy) = 0 [stop]   ; straight back: no
+make "dx :x
+make "dy :y
+end
+
+
+; ---- 5. Food, growing, and speed ------------------------------------------
+
+to place.food
+; a random empty cell inside the walls (columns 1-38, rows 1-23).
+; RANDOM 38 is a whole number from 0 to 37.
+localmake "x 1 + random 38
+localmake "y 1 + random 23
+if not equalp tile (list :x :y) 0 [place.food stop]   ; taken: try again
+(settile (list :x :y) :food 7 0)          ; yellow
+end
+
+to eat
+; the tail stays where it is (that's the growing), a new meal appears,
+; and every third meal the worm speeds up
+make "score :score + 1
+bgtone 880 3                              ; a short beep, in the background
+place.food
+if equalp 0 remainder :score 3 [faster]
+say.score
+end
+
+to faster
+; STEP runs every :DELAY frames. To speed up, remove that handler
+; (WHEN with an empty list) and set one with a smaller :DELAY. Never
+; less than 3 frames: 20 steps a second is quick enough!
+if :delay <= 3 [stop]
+when (list "every :delay) []
+make "delay :delay - 1
+when (list "every :delay) [step]
+end
+
+
+; ---- 6. The game: events ----------------------------------------------------
+;
+; WORM sets up the garden and the worm, then waits. Two handlers do
+; the playing: one moves the worm every :DELAY frames, one steers it
+; when a key is pressed. When the worm crashes, :DONE becomes TRUE.
+
+to worm
+cs ht
+setup.tiles
+build.walls
+new.worm
+make "hx 20 make "hy 12                   ; the head starts in the middle,
+make "dx 1 make "dy 0                     ; heading right
+make "lastdx 1 make "lastdy 0
+add.head 18 12 (settile [18 12] :body 5 0)   ; a worm 3 cells long
+add.head 19 12 (settile [19 12] :body 5 0)
+add.head 20 12 (settile [20 12] :head 13 0)
+make "score 0
+make "delay 8                             ; 8 frames: 7 steps a second
+make "done "false
+place.food
+say.score
+; handlers last: one can run between any two instructions once set
+clearwhens
+when (list "every :delay) [step]
+when [key] [steer readchar]
+until [:done] [wait 1]
+clearwhens
+end
+
+to crash
+bgtone 110 20
+(print [Crash! Length] worm.length [Score] :score)
+print [Type WORM to play again.]
+make "done "true
+end
+
+to say.score
+cleartext
+(print [Length] worm.length [Score] :score [-- arrow keys or W A S D to steer])
+end

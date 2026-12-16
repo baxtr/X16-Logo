@@ -1,0 +1,27 @@
+; Check worm.lg's game logic on the host without a keyboard: food goes
+; to fixed places (PLACE.FOOD redefined), the worm is steered by
+; calling STEER and STEP directly, and the tiles are read back.
+make "meals [[23 12] [23 9] [10 9] [30 20]]
+to place.food
+(settile first :meals :food 7 0)
+make "meals bf :meals
+end
+to steps :n
+repeat :n [if not :done [step]]
+end
+cs ht setup.tiles build.walls new.worm
+make "hx 20 make "hy 12 make "dx 1 make "dy 0 make "lastdx 1 make "lastdy 0
+add.head 18 12 add.head 19 12 add.head 20 12
+make "score 0 make "delay 8 make "done "false
+place.food
+steps 3                       ; right to the first meal at 23 12: eats
+(print "after.meal1 :hx :hy worm.length :score)
+steer char 145 steps 3        ; up to 23 9: eats again
+(print "after.meal2 :hx :hy worm.length :score)
+steer char 17                 ; down: straight back after moving up, refused
+steer char 157                ; left
+steps 13                      ; along row 9 to 10 9: the third meal
+(print "after.meal3 :hx :hy worm.length :score :delay)
+print (list tile [10 9] tile [11 9] tile [23 12])
+steer "s steps 30             ; down into the bottom wall
+(print "crashed :done :hx :hy)

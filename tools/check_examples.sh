@@ -6,7 +6,8 @@
 #  - tictactoe-fast.lg must choose the same moves as the plain minimax in
 #    tictactoe.lg in every position 2-3 moves deep ("full": 2-5 moves,
 #    17280 positions, about 5 minutes);
-#  - noughts.lg must never lose, in every possible game.
+#  - noughts.lg must never lose, in every possible game;
+#  - worm.lg's scripted game must play out as recorded.
 set -u
 BIN="$1"
 DEPTHS="[2 3]"
@@ -38,6 +39,15 @@ if printf '%s\n' "$res" | grep -q '^player.first \[0 ' && printf '%s\n' "$res" |
     echo "ok    noughts never loses: $(printf '%s' "$res" | tr '\n' ' ')"
 else
     echo "FAIL  noughts: $res"
+    fail=1
+fi
+# worm.lg's game logic: a scripted game (food placed, keys pressed by
+# the script) must play out as recorded
+if diff -q <(cat examples/worm.lg examples/check/worm.lg | "$BIN" 2>&1 | grep -v ' defined$') \
+        examples/check/worm.expected >/dev/null; then
+    echo "ok    worm scripted game"
+else
+    echo "FAIL  worm scripted game differs from examples/check/worm.expected"
     fail=1
 fi
 exit $fail

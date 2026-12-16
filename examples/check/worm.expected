@@ -1,0 +1,10 @@
+Length 4 Score 1 -- arrow keys or W A S D to steer
+after.meal1 23 12 4 1
+Length 5 Score 2 -- arrow keys or W A S D to steer
+after.meal2 23 9 5 2
+Length 6 Score 3 -- arrow keys or W A S D to steer
+after.meal3 10 9 6 3 7
+3 2 0
+Crash! Length 6 Score 3
+Type WORM to play again.
+crashed true 10 23
