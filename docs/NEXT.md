@@ -566,10 +566,58 @@ names"): room.
   means gathering their callers into one bank or calling them through
   FAR wrappers; measure speed (perf gate) before keeping it. Integer
   division helpers are another ~2.8 KB but hot: leave them.
-- Then 8c multiple turtles: decide the commands with Tim (UCBLogo has
-  none; MSWLogo has SETTURTLE n / TURTLE; per-turtle position, heading,
-  pen, colour, shown; a sprite each, 1 upwards, as sprite 0 is the mouse
-  pointer).
+- Then 8c multiple turtles: design below ("8c design").
+
+**8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
+on Atari Logo (1983; checked in its Reference Manual, archive.org
+"AtariLOGOReferenceManual", pp. 24-47, 102-115, 192-204), because its
+hardware-sprite turtles suit games. UCBLogo has none of these names, so
+no clashes; list them in UCBLOGO.md as additions.
+- *Turtles 1-32* (Atari: 0-3). Turtle n is VERA sprite n (sprite 0 is
+  the mouse pointer). Turtle 1 is the one Logo starts with. 32 to begin
+  with; bigger games or simulations can write their own helpers.
+- *Commands for 8c:* `TELL n` / `TELL [list]` (who later commands go
+  to; Atari: the first TELL to a turtle also shows it; `TELL [1 1 1 1]
+  FD 10` moves turtle 1 four times), `WHO` (the number or list; inside
+  EACH, the turtle whose turn it is), `ASK n [list]` (runs the list
+  for those turtles without changing TELL; all turtles do the first
+  instruction, then the second...; outputs what the list outputs, e.g.
+  `SETH ASK 1 [HEADING]`), `EACH [list]` (each current turtle runs the
+  whole list in turn: `EACH [SETH 90 * WHO]`). Per-turtle state:
+  position, heading, pen (up/down/colour), shown, shape.
+- *Shapes:* Atari `SETSH n` / `SHAPE` (0-15, 0 the turtle; 1-15 blank),
+  `PUTSH n [16 numbers]` / `GETSH n` (16 rows of 8 bits), `EDSH n` (an
+  editor). Ours: turtles stay 16x16 4bpp; user shapes may be any VERA
+  size; accept Atari's 8x16 one-colour lists as a compatible form.
+  All turtles share TURTLES.BIN's 36 headings (4.5 KB of VRAM), so 32
+  turtles cost no more VRAM than one. A user shape is one image (no
+  turning) or a set of turned images; flips can save some.
+- *VERA sprites:* 128; width and height each 8/16/32/64; 4bpp (palette
+  offset) or 8bpp; 8 bytes of attributes each (VRAM address 32-byte
+  aligned, mode, x/y 10 bits, collision mask 4 bits, depth, flips, size,
+  palette offset). No rotation. There is a per-scanline sprite pixel
+  budget: check the exact figure in the VERA docs before relying on many
+  large sprites on one line.
+- *Code:* commands, per-turtle state and shapes in C in bank 14 (~6 KB
+  free); `EACH` and perhaps the shape editor could be Logo library.
+- **Step 9, not 8c (Tim): speed and events.** Atari `SETSP n` / `SPEED`
+  (steps per 16/60 s, -200..200, the turtle moves by itself), `WHEN
+  cond [list]` / `WHEN cond []`, `COND`, `TOUCHING t1 t2`, `OVER t pen`,
+  `POD`/`PODS` (Atari numbers events 0-21: 4 turtles x 3 pens, 6
+  turtle pairs, joystick button/move, once a second; demon 0 has
+  priority; CS, an error or EDIT clears them). Ours: no number table
+  (32 turtles, 256 colours); e.g. `WHEN [TOUCHING 1 2] [...]`,
+  `WHEN [OVER 1 red] [...]`. Movement and collision checks in 6502
+  assembly in the 60 Hz interrupt (VERA's sprite collisions only say
+  which mask groups touched, so narrow them down in software; OVER
+  reads the pixels under the turtle). *Drawing trails (Tim's idea):*
+  the interrupt only moves the sprite and position (fixed point) and
+  sets a flag when the pen is down; the evaluator, between instructions
+  (the same check WHEN uses), and WAIT draw the line from the last
+  drawn point to the turtle. A straight move at a fixed heading gives
+  the same line however many frames it covers; the trail may lag a
+  frame or two, and the interrupt never touches VERA's address
+  registers for drawing.
 
 **To return to soon (Tim, 2026-12-11): drawing without the turtle.**
 Tim asked whether there is a line primitive independent of the turtle
