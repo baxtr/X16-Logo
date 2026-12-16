@@ -69,15 +69,14 @@ static void look(int16_t x0, int16_t x1, int16_t y, uint8_t old)
     }
 }
 
-obj p_fill(void)
+/* Fill from pixel x, y (on the screen) in colour pen: FILL at the
+   turtle, FILLAT (prims/draw.c, bank 14, through fill_at in far.c) at
+   any pixel. */
+BANKED_ENTRY void fill_at_impl(int16_t x, int16_t y, uint8_t pen)
 {
-    int16_t x, y;
-    uint8_t pen;
-    if (!turtle_pixel(&x, &y, &pen))
-        return NOVALUE;   /* the turtle is off the screen */
     uint8_t old = gfx_read(x, y);
     if (old == pen)
-        return NOVALUE;   /* already that colour: nothing to do */
+        return;   /* already that colour: nothing to do */
     uint16_t base = sp;
     int16_t w = (int16_t)gfx_width();
     later(x, y);
@@ -93,6 +92,14 @@ obj p_fill(void)
         look(l, r, y - 1, old);
         look(l, r, y + 1, old);
     }
+}
+
+obj p_fill(void)
+{
+    int16_t x, y;
+    uint8_t pen;
+    if (turtle_pixel(&x, &y, &pen))   /* else the turtle is off the screen */
+        fill_at_impl(x, y, pen);
     return NOVALUE;
 }
 

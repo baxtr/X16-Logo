@@ -618,11 +618,31 @@ names"): room.
 - *Found on the way (to do):* UCBLogo's AND and OR take instruction
   lists as inputs and run them only when needed (`(and "false [print
   "x])` prints nothing); ours says "and doesn't like [...] as input".
-- *8c is complete.* Next: Step 8's turtle-free drawing (LINE, SETPIXEL,
-  PIXEL, FILLAT; "To return to soon" above), then 8d (640x480
-  4-colour), 8e (ROM cartridge), the step audit. Later for shapes: an
-  editor (Atari EDSH), other sprite sizes, turning shapes (user code or
-  a helper).
+- *8c is complete.* Later for shapes: an editor (Atari EDSH), other
+  sprite sizes, turning shapes. **Tim's note (2026-12-16): flips and 90
+  degree turns for custom shapes, in slower non-resident code.** VERA
+  flips a sprite for free (H/V bits in its attributes: one more
+  per-turtle setting, no VRAM); 90 degree turns as library functions
+  on rows (ROTATE.SHAPE, FLIP.SHAPE: rows in, rows out, e.g. `PUTSH 2
+  ROTATE.SHAPE GETSH 1`), loaded only when used. With the flips, two
+  images give four directions: 0 as is, 180 both flips, 90 and 270 the
+  turned copy with one flip.
+- *Done 2026-12-16: drawing without a turtle* (the "To return to soon"
+  item above). Tim chose screen pixels: (0, 0) top left, y down.
+  `LINE x1 y1 x2 y2 (colour)`, `SETPIXEL x y (colour)`, `PIXEL x y`
+  (-1 off the screen), `FILLAT x y (colour)`; colour defaults to the
+  first told turtle's pen; positions rounded, within +-8191 (so the
+  line routine's sums fit in 16 bits: no clipping code needed, off-
+  screen pixels are skipped). prims/draw.c in bank 14; they reach
+  m0_line (bank 4), gfx_read and FILL's flood (bank 13, now
+  fill_at_impl, shared with FILL) through gfx_line_far, gfx_read_far,
+  fill_at (far.c). Resident cost 70 bytes (C stack room 2,422); bank
+  13 7,784, bank 14 6,122. tests/draw.lg (the X16's screen checksum
+  matches the host's); host 54/54, emulator 49/49.
+- *Next:* 8d (640x480 4-colour mode with dithering), 8e (ROM
+  cartridge), then the Step 8 audit (with Tim's make-every-command-fail
+  checks). Then the agreed cheap names (BURIED, CLEARTEXT/CT, CURSOR,
+  SETCURSOR).
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
 on Atari Logo (1983; checked in its Reference Manual, archive.org
@@ -675,7 +695,8 @@ no clashes; list them in UCBLOGO.md as additions.
   frame or two, and the interrupt never touches VERA's address
   registers for drawing.
 
-**To return to soon (Tim, 2026-12-11): drawing without the turtle.**
+**Done 2026-12-16 (see the 8c notes above); kept for the record. To
+return to soon (Tim, 2026-12-11): drawing without the turtle.**
 Tim asked whether there is a line primitive independent of the turtle
 (Bresenham x1 y1 to x2 y2) and whether FILL is independent of it.
 - *As built:* the HAL has turtle-free `gfx_line(x0, y0, x1, y1, colour)`

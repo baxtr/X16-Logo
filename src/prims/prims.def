@@ -320,3 +320,9 @@ B14("tell", p_tell, 1, 1, 1)
 B14("who", p_who, 0, 0, 0)
 B14("putsh", p_putsh, 2, 2, 2)   /* prims/shapes.c */
 B14("getsh", p_getsh, 1, 1, 1)
+
+/* drawing in screen pixels, without a turtle (prims/draw.c, bank 14) */
+B14("line", p_line, 4, 4, 5)
+B14("setpixel", p_setpixel, 2, 2, 3)
+B14("pixel", p_pixel, 2, 2, 2)
+B14("fillat", p_fillat, 2, 2, 3)

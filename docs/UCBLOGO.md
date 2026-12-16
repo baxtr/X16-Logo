@@ -341,6 +341,21 @@ before any is written; `GETSH n` outputs them. Atari's PUTSH/GETSH use
 Atari's shape editor EDSH, other sprite sizes. Step 9: SETSP/SPEED,
 WHEN, TOUCHING, OVER.
 
+### Drawing without a turtle (2026-12-16)
+
+Ours; UCBLogo has none. In screen pixels: (0, 0) is the top left, x
+0-319 to the right, y 0-239 downwards (Tim's choice: suits games and
+tiles, and carries to the 640x480 mode). `LINE x1 y1 x2 y2 (colour)`
+draws the same pixels a turtle would; `SETPIXEL x y (colour)`; `PIXEL
+x y` outputs the colour there, or -1 off the screen; `FILLAT x y
+(colour)` fills from that pixel as FILL does from the turtle. The
+colour defaults to the first told turtle's pen colour. Positions are
+rounded to whole pixels and limited to +-8191; drawing off the screen
+just isn't seen. No turtle moves, WRAP/WINDOW/FENCE don't apply, and
+FILLED doesn't record them. MSWLogo/FMSLogo have SETPIXEL and PIXEL
+too, but for the pixel under the turtle (with an [r g b] colour), not
+at x y.
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and

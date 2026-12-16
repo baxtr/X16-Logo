@@ -43,7 +43,9 @@ and `EACH [SETH 90 * WHO]` run a list for other turtles or each in turn;
 each turtle has its own position, heading, pen, colour and shape: `SETSH
 "triangle` for the classic Logo triangle, or `SETSH 1`-`32` for a shape made
 with `PUTSH n rows` from 16 rows of 16 colours; `ATARI.SHAPE` converts
-Atari Logo shapes), and the screen
+Atari Logo shapes), drawing in screen pixels without a turtle (`LINE x1 y1
+x2 y2`, `SETPIXEL x y`, `FILLAT x y`, each with an optional colour, and
+`PIXEL x y`; (0, 0) is the top left), and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text
 lines below). The screen is 320×240 with the origin in the middle; positions

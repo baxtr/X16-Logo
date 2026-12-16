@@ -1,0 +1,41 @@
+; drawing without a turtle, in screen pixels: LINE SETPIXEL PIXEL FILLAT
+cs ht
+; (0, 0) is the top left; the colour defaults to the pen colour
+line 0 0 319 239
+print (list pixel 0 0 pixel 160 120 pixel 319 239)
+(line 0 239 319 0 5)
+print pixel 0 239
+setpixel 10 10
+(setpixel 11 10 7)
+print (list pixel 10 10 pixel 11 10 pixel 12 10)
+; off the screen: PIXEL outputs -1, drawing just isn't seen
+print (list pixel -1 0 pixel 320 0 pixel 0 240)
+setpixel -5 -5
+; positions are rounded
+print pixel 10.4 9.6
+setpc 3
+line -5000 120 5000 120
+print (list pixel 0 120 pixel 319 120)
+; FILLAT fills from a pixel, as FILL does from the turtle
+(line 20 20 100 20 2) (line 100 20 100 100 2) (line 100 100 20 100 2) (line 20 100 20 20 2)
+(fillat 60 60 9)
+print (list pixel 60 60 pixel 21 21 pixel 19 19)
+fillat -1 0
+; the colour of the first told turtle's pen
+tell 2 setpc 14 tell [2 1]
+line 200 30 300 30
+print pixel 250 30
+tell 1
+; the turtle isn't moved or used
+print (list pos heading)
+; errors
+line 0 0 8192 0
+line 0 0 "a 0
+(line 0 0 1 1 256)
+(line 0 0 1 1 1.5)
+setpixel [1] 2
+pixel 1
+; a picture: a fan of lines in the palette's colours
+cs
+for [i 0 31] [(line 160 230 (:i * 10) 10 (:i + 16))]
+(fillat 300 200 2)
