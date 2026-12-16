@@ -16,20 +16,22 @@ void repl_quit(void) { logo_quit = true; }
 
 int8_t logo_init(void)
 {
-    uint16_t banks = mem_bank_count();
-    if (banks < MIN_BANKS)
+    uint16_t banks16 = mem_bank_count();
+    if (banks16 < MIN_BANKS)
         return LOGO_INIT_NO_MEMORY;
-    bank_cache_init();
-    if (!hal_load_code())
-        return LOGO_INIT_NO_CODE;
+    uint8_t banks = banks16 > 255 ? 255 : (uint8_t)banks16;
     uint8_t sb = banks >= (STACK_BANK0 + STACK_BANKS_MAX + HEAP_BANKS_MIN)
                      ? STACK_BANKS_MAX
                      : STACK_BANKS_MIN;
     uint8_t hb0 = (uint8_t)(STACK_BANK0 + sb);
-    uint16_t heap_banks = banks - hb0;
+    uint8_t heap_banks = (uint8_t)(banks - hb0);
     if (heap_banks > HEAP_BANKS_MAX)
         heap_banks = HEAP_BANKS_MAX;
-    heap_init(hb0, (uint8_t)heap_banks);
+    uint8_t extra0 = (uint8_t)(hb0 + heap_banks);
+    bank_cache_init(extra0, banks > extra0 ? (uint8_t)(banks - extra0) : 0);
+    if (!hal_load_code())
+        return LOGO_INIT_NO_CODE;
+    heap_init(hb0, heap_banks);
     stack_init(STACK_BANK0, sb);
     logo_setup();   /* the rest, from a code bank (setup.c) */
     return LOGO_INIT_OK;

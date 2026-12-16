@@ -136,18 +136,19 @@ bool hal_load_bank(uint8_t b, uint8_t phys)
     BANK_SIG[0] = 0;
     if (hal_code_source == 'C' && b > 0) {
         uint8_t idx = (uint8_t)(b - 1);
-        uint8_t rbank = (uint8_t)(cart_bnk0 + (idx >> 1));
-        uint8_t shi = (idx & 1) ? 0xE0 : 0xC0;
-        cart_copy_bank((uint16_t)(rbank | ((uint16_t)shi << 8)), phys);
+        cart_copy_bank((uint16_t)((uint8_t)(cart_bnk0 + (idx >> 1)) |
+                                  (uint16_t)((idx & 1) ? 0xE000u : 0xC000u)),
+                       phys);
     } else {
         static char bname[10] = "BANKS/B00";
-        if (b == 0) {
-            cbm_k_setnam("BANKS/PIN");
-        } else {
-            bname[7] = (char)('0' + b / 10);
-            bname[8] = (char)('0' + b % 10);
-            cbm_k_setnam(bname);
+        uint8_t rem = b, t = '0';
+        while (rem >= 10) {
+            rem -= 10;
+            ++t;
         }
+        bname[7] = (char)t;
+        bname[8] = (char)('0' + rem);
+        cbm_k_setnam(bname);
         cbm_k_setlfs(1, 8, 2);
         RAM_BANK = phys;
         cbm_k_load(0, (void *)0xA000);

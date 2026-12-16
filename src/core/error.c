@@ -70,8 +70,16 @@ void err_rejump(void)
 
 obj err_line;
 
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+extern uint8_t hal_dir_depth; /* x16/dir.c: unwind CD:.. if an error interrupts DIR */
+#endif
+
 void err_throw_at(obj where)
 {
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+    if (hal_dir_depth)
+        hal_dir_close();
+#endif
     where = err_where(where);   /* also sets err_line (unwind.c) */
     err_base = err_len;
     if (where != NIL) {

@@ -11,6 +11,7 @@
    $047C        vs_on: the dispatcher is installed (vsync.s)
    $047D-$0490  turtle motion and WHEN: flags, the task's temporaries,
                 the mouse's press count (x16/motion.s; services/motion.h)
+   $0491-$04F8  demand-paged bank cache tables (x16/bankasm.s; bankcache.c)
    $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
                 buffers (prims.h), moved here from resident RAM
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;

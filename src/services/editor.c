@@ -83,7 +83,7 @@
    section pragma says, while named constants follow it into bank 11. */
 static const char st_keys[] =
     " F2 Save  F10 Quit  F4 Cut  F6 Copy  F8 Paste  F1 Help  F3 Find  F5 Load  F7 Fmt";
-static const char st_clipfull[] = " The clipboard is full (4 KB)";
+static const char st_clipfull[] = " The clipboard is full";
 static const char st_noroom[] = " No room to paste";
 static const char st_f1[] = " F1 Help: not implemented yet";
 static const char st_f3[] = " F3 Find: not implemented yet";

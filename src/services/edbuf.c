@@ -22,6 +22,7 @@
 #include "hal/hal.h"
 #include "services/edbuf.h"
 
+uint8_t  ed_banks = 2;
 uint16_t ed_gs, ed_ge;   /* the gap */
 
 static uint8_t ed_bank0;

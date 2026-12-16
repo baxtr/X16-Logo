@@ -225,16 +225,16 @@ program runs (shapes are exact; the emulator's GIF output may change colours).
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** the `BANKS/`
 folder (pinned IRQ bank + demand-paged code banks) to the same directory
 on the SD card, then `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB`
-folder too, for the library. At least **96 KB** of banked RAM is needed
-(system overhead stays at 96 KB even on 512 KB+ machines, leaving the
-full 256 KB heap and 160 KB of spare banked RAM on 512 KB). Or use a
-cartridge (below).
+folder too, for the library. At least **96 KB** of banked RAM is needed;
+512 KB or more gives the full 256 KB heap and expands the demand-paged
+code cache into spare banks above the heap so code banks never evict. Or
+use a cartridge (below).
 
 ### Running from a cartridge
 
 `make cart` puts X16 Logo in cartridge ROM: the program, its pinned and
-demand-paged banked code and the whole library, 224 KB in ROM banks
-32–45. With the cartridge in,
+demand-paged banked code and the whole library, 240 KB in ROM banks
+32–46. With the cartridge in,
 the X16 starts Logo when it is switched on, with no SD card needed (hold
 **Shift** while it starts to go to BASIC instead). Two files hold the
 same ROM image:
@@ -247,10 +247,11 @@ same ROM image:
   marked as ROM: `x16emu -cart build/x16/LOGO.CRT`. `make run-cart` does
   this with an empty folder as the SD card.
 
-Logo runs from RAM using a 3-slot (24 KB) demand-paged LRU code bank
-cache: at start-up the cartridge copies only `LOGO.PRG` and the 8 KB
-pinned IRQ/state bank into RAM, and copies code banks from cartridge ROM
-on demand. Library files
+Logo runs from RAM using a demand-paged LRU code bank cache (3 slots /
+24 KB minimum, expanding automatically into spare banks above the heap on
+512 KB+ machines): at start-up the cartridge copies only `LOGO.PRG` and
+the 8 KB pinned IRQ/state bank into RAM, and copies code banks from
+cartridge ROM on demand. Library files
 (`LOGOLIB/...`) are read from the cartridge when they aren't on the SD
 card. A copy on the SD card comes first, so a changed library file there
 replaces the cartridge's. `LOAD`, `SAVE` and the other file commands

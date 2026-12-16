@@ -3,6 +3,7 @@
 #include "core/stack.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "services/edbuf.h"
 
 #define BANKSAFE __attribute__((noinline))
 
@@ -17,6 +18,7 @@ void stack_init(uint8_t first_bank, uint8_t nbanks)
     stack_banks = nbanks;
     stack_max_hi = (uint8_t)((nbanks << 4) - 1);
     sp = 0;
+    ed_banks = nbanks >= 6 ? 5 : 2;
 }
 
 void stack_overflow(void) { err_simple(2, "Stack overflow"); }

@@ -11,10 +11,19 @@
 ;
 ; bank_map_asm: input Y = logical bank. Sets bank_cur = Y and maps Y
 ;   without touching bank_stack (used by error.c before longjmp).
+;
+; Cache tables live in unused golden RAM ($0491-$04F8, memmap.h) to keep
+; resident low RAM free for the C soft stack.
 
-RAM_BANK    = $00
-CACHE_BANK0 = 2                 ; must match src/core/memmap.h
-CACHE_BANKS = 3                 ; must match src/core/memmap.h
+RAM_BANK = $00
+
+        .globl bank_stack, bank_slot, bank_sidx, bank_lru, slot_bank, miss_rc
+bank_stack = $0491              ; [16] saved logical banks ($0491-$04A0)
+bank_slot  = $04A1              ; [18] physical RAM bank per logical b ($04A1-$04B2)
+bank_sidx  = $04B3              ; [18] cache slot index per logical b ($04B3-$04C4)
+bank_lru   = $04C5              ; [17] MRU-ordered slot indices ($04C5-$04D5)
+slot_bank  = $04D6              ; [17] logical bank per cache slot ($04D6-$04E6)
+miss_rc    = $04E7              ; [18] __rc2..__rc19 saved across miss ($04E7-$04F8)
 
         .section .text.bankasm,"ax",@progbits
 
@@ -42,8 +51,9 @@ bank_map_asm:
         pha
         phx
 
-; Common tail: map logical bank Y (0 = resident), update bank_cur & LRU,
-; then restore X and A and return.
+; Common tail: map logical bank Y (0 = resident), update bank_cur & LRU
+; (skipped completely when cache_evict == 0 on 512 KB+ systems), then
+; restore X and A and return.
 map_y:
         sty mos8(bank_cur)
         cpy #0
@@ -51,23 +61,24 @@ map_y:
         lda bank_slot,y         ; physical RAM bank (0 = cache miss)
         beq miss
         sta RAM_BANK
-        sec
-        sbc #CACHE_BANK0        ; A = slot index 0..CACHE_BANKS-1
+        lda mos8(cache_evict)   ; 0 when all code banks fit: skip LRU
+        beq done
+        lda bank_sidx,y         ; A = slot index 0..cache_last
         cmp bank_lru            ; already MRU (lru[0])?
         beq done
-        ; Move slot A to front of bank_lru[0..CACHE_BANKS-1].
-        ; Find position X of A in bank_lru[1..CACHE_BANKS-1].
+        ; Move slot A to front of bank_lru[0..cache_last].
         ldx #1
 1:      cmp bank_lru,x
         beq 2f
         inx
-        cpx #(CACHE_BANKS - 1)
+        cpx mos8(cache_last)
         bne 1b
 2:      tay                     ; save slot in Y
-3:      lda bank_lru-1,x        ; shift lru[0..x-1] right by 1
+lru_front:
+        lda bank_lru-1,x        ; shift lru[0..x-1] right by 1
         sta bank_lru,x
         dex
-        bne 3b
+        bne lru_front
         sty bank_lru
 done:
         plx
@@ -75,7 +86,8 @@ done:
         rts
 
 ; Cache miss: save __rc2..__rc19 into miss_rc (non-reentrant: bank_miss
-; only performs resident I/O), call C bank_miss(Y), restore __rc2..__rc19.
+; only performs resident I/O), call C bank_miss(Y), restore __rc2..__rc19,
+; and rotate the victim slot (at cache_last) to lru[0].
 miss:
         ldx #17
 1:      lda mos8(__rc2),x
@@ -90,6 +102,6 @@ miss:
         sta mos8(__rc2),x
         dex
         bpl 2b
-        plx
-        pla
-        rts
+        ldx mos8(cache_last)    ; move victim slot bank_lru[cache_last] -> lru[0]
+        ldy bank_lru,x
+        bra lru_front

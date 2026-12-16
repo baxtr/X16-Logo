@@ -101,7 +101,7 @@
 #if defined(HAL_X16) && !defined(LOGO_SELFTEST)
 extern uint8_t bank_cur;        /* active logical code bank (0 = resident) */
 extern uint8_t bank_bsp;        /* depth of bank_stack[] */
-void bank_cache_init(void);
+void bank_cache_init(uint8_t extra_bank0, uint8_t extra_banks);
 
 static inline void bank_enter(uint8_t b)
 {
@@ -151,7 +151,11 @@ static inline void bank_state_restore(uint16_t st)
         bank_leave();                                                         \
     } while (0)
 #else
-static inline void bank_cache_init(void) {}
+static inline void bank_cache_init(uint8_t extra_bank0, uint8_t extra_banks)
+{
+    (void)extra_bank0;
+    (void)extra_banks;
+}
 #define BANK_STATE()          (0u)
 #define BANK_RESTORE_STATE(s) ((void)(s))
 #define BANK_SUSPEND()        ((void)0)

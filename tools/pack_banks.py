@@ -14,6 +14,7 @@ import sys
 BANK = 0x2000
 PIN_OFF = 0x1400   # $B400 - $A000
 SIG = 4
+NMI_RESERVE = 2    # $BFFA-$BFFB reserved for cartridge NMI vector ($FFFA-$FFFB)
 
 
 def main():
@@ -22,28 +23,29 @@ def main():
 
     with open(pin_path, "rb") as f:
         pin_raw = f.read()
-    if len(pin_raw) > BANK - SIG or len(pin_raw) < PIN_OFF:
-        sys.exit(f"{pin_path}: {len(pin_raw)} bytes (expected {PIN_OFF}..{BANK - SIG})")
+    max_code = BANK - SIG - NMI_RESERVE
+    if len(pin_raw) > max_code or len(pin_raw) < PIN_OFF:
+        sys.exit(f"{pin_path}: {len(pin_raw)} bytes (expected {PIN_OFF}..{max_code})")
     pin_img = (pin_raw + bytes(BANK - SIG - len(pin_raw)) +
                bytes([ord("L"), ord("G"), 0, 0x5A]))
     assert len(pin_img) == BANK
-    with open(os.path.join(banks_dir, "PIN"), "wb") as f:
+    with open(os.path.join(banks_dir, "B00"), "wb") as f:
         f.write(pin_img)
-    print(f"  bank pin: {len(pin_raw) - PIN_OFF:5d} / {BANK - PIN_OFF - SIG} bytes (RAM bank 1 @ $B400)")
+    print(f"  bank 00: {len(pin_raw) - PIN_OFF:5d} / {max_code - PIN_OFF} bytes (RAM bank 1 @ $B400)")
 
     data = bytearray()
     for i, path in enumerate(images):
         with open(path, "rb") as f:
             code = f.read()
-        if len(code) > BANK - SIG:
-            sys.exit(f"{path}: {len(code)} bytes, bank holds {BANK - SIG}")
+        if len(code) > max_code:
+            sys.exit(f"{path}: {len(code)} bytes, bank holds {max_code}")
         bank = 1 + i
         img = code + bytes(BANK - SIG - len(code)) + bytes([ord("L"), ord("G"), bank, 0x5A])
         assert len(img) == BANK
         with open(os.path.join(banks_dir, f"B{bank:02d}"), "wb") as f:
             f.write(img)
         data += img
-        print(f"  bank {bank:2d}: {len(code):5d} / {BANK - SIG} bytes")
+        print(f"  bank {bank:2d}: {len(code):5d} / {max_code} bytes")
     with open(out, "wb") as f:
         f.write(data)
 

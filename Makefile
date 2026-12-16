@@ -132,7 +132,7 @@ $(X16_DIR)/LOGO.CRT: $(X16_PRG) $(X16_BNK) $(LIB_FILES) src/hal/x16/cart/boot.s 
                      src/hal/x16/cart/cart.ld tools/make_cart.py
 	$(X16_CC) -nostdlib -nostartfiles -Wl,-e,0 -T src/hal/x16/cart/cart.ld \
 		-o $(X16_CART_BOOT) src/hal/x16/cart/boot.s
-	@python3 tools/make_cart.py $(LLVM_MOS)/bin/llvm-nm $(X16_DIR)/LOGO.elf $(X16_CART_BOOT) $(X16_PRG) $(X16_DIR)/BANKS/PIN $(X16_BNK) \
+	@python3 tools/make_cart.py $(LLVM_MOS)/bin/llvm-nm $(X16_DIR)/LOGO.elf $(X16_CART_BOOT) $(X16_PRG) $(X16_DIR)/BANKS/B00 $(X16_BNK) \
 		$(X16_DIR)/LOGO.BIN $@ $(LIB_FILES) $(CART_EXTRA_LIB)
 
 # run the cartridge with no files: a folder of its own as the SD card

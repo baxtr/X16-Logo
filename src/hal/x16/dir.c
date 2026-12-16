@@ -31,7 +31,7 @@
    filesystem doesn't take a path in the listing command (CMDR-DOS on an
    SD card would: $//path/:pattern). */
 static bool dir_first;
-static uint8_t dir_depth;   /* CD:.. to do when the listing ends */
+uint8_t hal_dir_depth;      /* CD:.. to do when the listing ends (also system.c) */
 
 /* a DOS command on the command channel ("CD:..."); true if it worked */
 static BANKED bool dos_command(const char *cmd)
@@ -56,7 +56,7 @@ static BANKED uint8_t dir_byte(bool *end)
 static BANKED void dir_close_cd(void)
 {
     static const char up[] = "CD:..";
-    for (; dir_depth > 0; --dir_depth)
+    for (; hal_dir_depth > 0; --hal_dir_depth)
         dos_command(up);
 }
 
@@ -64,15 +64,15 @@ static BANKED bool dir_open_b(const char *path, const char *pattern, bool dirs_o
 {
     char cmd[HAL_NAME_MAX + 12];   /* briefly, on the C stack */
     char *p = cmd;
-    dir_depth = 0;
+    hal_dir_depth = 0;
     if (*path) {   /* CD:path */
         *p++ = 'C';
         *p++ = 'D';
         *p++ = ':';
-        dir_depth = 1;
+        hal_dir_depth = 1;
         for (; *path && p < cmd + HAL_NAME_MAX + 3; ++path) {
             if (*path == '/')
-                ++dir_depth;
+                ++hal_dir_depth;
             *p++ = *path;
         }
         *p = 0;

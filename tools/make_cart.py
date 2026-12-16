@@ -126,6 +126,8 @@ def main():
     s.align_bank()
     bnk_at = s.add(bnk)
     assert bnk_at[1] == 0xC000
+    s.align_bank()   # keep the last LOGO.BNK ROM bank's $FFFA-$FFFB free for the NMI vector
+    bnk_end_bank = s.place()[0]
 
     # the library: the directory, then the files (each file's place is
     # known only once the directory's size is, so size it first)
@@ -165,6 +167,20 @@ def main():
     banks = len(rom) // BANK
     if banks > CART_BANKS:
         sys.exit(f"{banks} banks: a cartridge has at most {CART_BANKS}")
+
+    # Patch $FFFA-$FFFB (6502 NMI vector) of every LOGO.BNK ROM bank to
+    # point to resident cart_nmi_rti so pressing the physical NMI button
+    # during cart_copy_bank cannot crash the X16.
+    nmi_rti = symbol(nm, elf, "cart_nmi_rti")
+    for b in range(bnk_at[0], bnk_end_bank):
+        vec = (b - FIRST) * BANK + 0x3FFA
+        assert rom[vec:vec + 2] == b"\x00\x00", f"cartridge ROM bank {b} $FFFA-$FFFB not free"
+        put(rom, vec, 2, nmi_rti)
+    # Also patch trailing library ROM bank(s) when $FFFA-$FFFB is unused padding
+    for b in range(bnk_end_bank, FIRST + banks):
+        vec = (b - FIRST) * BANK + 0x3FFA
+        if rom[vec:vec + 2] == b"\x00\x00":
+            put(rom, vec, 2, nmi_rti)
     with open(out_bin, "wb") as f:
         f.write(rom)
 

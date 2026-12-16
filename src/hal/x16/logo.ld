@@ -14,7 +14,7 @@ __basic_zp_end = 0x0080;
 
 MEMORY {
     ram (rw) : ORIGIN = 0x0801, LENGTH = 0x96ff
-    bankwin  : ORIGIN = 0xA000, LENGTH = 0x1ffc
+    bankwin  : ORIGIN = 0xA000, LENGTH = 0x1ffa
 }
 
 INCLUDE commodore.ld
@@ -47,24 +47,24 @@ SECTIONS {
     } >bankwin
 }
 
-ASSERT(SIZEOF(.bankpin) <= 0x1ffc, "pinned IRQ bank is full")
-ASSERT(SIZEOF(.bank1) <= 0x1ffc, "code bank 1 is full")
-ASSERT(SIZEOF(.bank2) <= 0x1ffc, "code bank 2 is full")
-ASSERT(SIZEOF(.bank3) <= 0x1ffc, "code bank 3 is full")
-ASSERT(SIZEOF(.bank4) <= 0x1ffc, "code bank 4 is full")
-ASSERT(SIZEOF(.bank5) <= 0x1ffc, "bank 5 (images and motion code) is full")
-ASSERT(SIZEOF(.bank6) <= 0x1ffc, "code bank 6 is full")
-ASSERT(SIZEOF(.bank7) <= 0x1ffc, "code bank 7 is full")
-ASSERT(SIZEOF(.bank8) <= 0x1ffc, "code bank 8 is full")
-ASSERT(SIZEOF(.bank9) <= 0x1ffc, "code bank 9 is full")
-ASSERT(SIZEOF(.bank10) <= 0x1ffc, "code bank 10 is full")
-ASSERT(SIZEOF(.bank11) <= 0x1ffc, "code bank 11 is full")
-ASSERT(SIZEOF(.bank12) <= 0x1ffc, "code bank 12 is full")
-ASSERT(SIZEOF(.bank13) <= 0x1ffc, "code bank 13 is full")
-ASSERT(SIZEOF(.bank14) <= 0x1ffc, "code bank 14 is full")
-ASSERT(SIZEOF(.bank15) <= 0x1ffc, "code bank 15 is full")
-ASSERT(SIZEOF(.bank16) <= 0x1ffc, "code bank 16 is full")
-ASSERT(SIZEOF(.bank17) <= 0x1ffc, "code bank 17 is full")
+ASSERT(SIZEOF(.bankpin) <= 0x1ffa, "pinned IRQ bank is full")
+ASSERT(SIZEOF(.bank1) <= 0x1ffa, "code bank 1 is full")
+ASSERT(SIZEOF(.bank2) <= 0x1ffa, "code bank 2 is full")
+ASSERT(SIZEOF(.bank3) <= 0x1ffa, "code bank 3 is full")
+ASSERT(SIZEOF(.bank4) <= 0x1ffa, "code bank 4 is full")
+ASSERT(SIZEOF(.bank5) <= 0x1ffa, "bank 5 (images and motion code) is full")
+ASSERT(SIZEOF(.bank6) <= 0x1ffa, "code bank 6 is full")
+ASSERT(SIZEOF(.bank7) <= 0x1ffa, "code bank 7 is full")
+ASSERT(SIZEOF(.bank8) <= 0x1ffa, "code bank 8 is full")
+ASSERT(SIZEOF(.bank9) <= 0x1ffa, "code bank 9 is full")
+ASSERT(SIZEOF(.bank10) <= 0x1ffa, "code bank 10 is full")
+ASSERT(SIZEOF(.bank11) <= 0x1ffa, "code bank 11 is full")
+ASSERT(SIZEOF(.bank12) <= 0x1ffa, "code bank 12 is full")
+ASSERT(SIZEOF(.bank13) <= 0x1ffa, "code bank 13 is full")
+ASSERT(SIZEOF(.bank14) <= 0x1ffa, "code bank 14 is full")
+ASSERT(SIZEOF(.bank15) <= 0x1ffa, "code bank 15 is full")
+ASSERT(SIZEOF(.bank16) <= 0x1ffa, "code bank 16 is full")
+ASSERT(SIZEOF(.bank17) <= 0x1ffa, "code bank 17 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;
