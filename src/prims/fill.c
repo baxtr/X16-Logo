@@ -29,8 +29,9 @@
  * that leaves.
  *
  * Both need only the turtle's pixel and pen colour (through far.c
- * turtle_pixel) and the
- * HAL's gfx_read, gfx_scan and gfx_span (all in bank 13 on the X16).
+ * turtle_pixel) and the HAL's gfx_read, gfx_scan and gfx_span (in bank
+ * 13 on the X16; in hi-res they go on to bank 15 through resident
+ * stubs). FILLAT (prims/draw.c) uses the same flood.
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank13.text" rodata = ".bank13.rodata"
@@ -72,11 +73,12 @@ static void look(int16_t x0, int16_t x1, int16_t y, uint8_t old)
 /* Fill from pixel x, y (on the screen) in colour pen: FILL at the
    turtle, FILLAT (prims/draw.c, bank 14, through fill_at in far.c) at
    any pixel. */
-BANKED_ENTRY void fill_at_impl(int16_t x, int16_t y, uint8_t pen)
+/* The flood: from pixel x, y, every joined pixel of colour old painted
+   in pen, which must leave none of them reading as old (or it would
+   never end). With spans non-NULL, each run painted is also noted on
+   that list (y l r, newest first; the caller protects it). */
+static void flood(int16_t x, int16_t y, uint8_t old, uint8_t pen, obj *spans)
 {
-    uint8_t old = gfx_read(x, y);
-    if (old == pen)
-        return;   /* already that colour: nothing to do */
     uint16_t base = sp;
     int16_t w = (int16_t)gfx_width();
     later(x, y);
@@ -89,9 +91,43 @@ BANKED_ENTRY void fill_at_impl(int16_t x, int16_t y, uint8_t pen)
         int16_t l = x + 1 - gfx_scan(x, 0, y, old, false);
         int16_t r = x - 1 + gfx_scan(x, w - 1, y, old, false);
         gfx_span(l, r, y, pen);
+        if (spans) {   /* one statement per allocation (GC: *spans is protected) */
+            *spans = cons(mkfix(r), *spans);
+            *spans = cons(mkfix(l), *spans);
+            *spans = cons(mkfix(y), *spans);
+        }
         look(l, r, y - 1, old);
         look(l, r, y + 1, old);
     }
+}
+
+/* In the 640x480 mode a dithered pen leaves some pixels in some of the
+   four colours. If old is one of them (filling black with a dark red
+   that mixes red and black, say), painting the pattern would leave
+   pixels still reading as old and the flood would never end. Then:
+   flood in a solid colour that isn't old, noting the runs, and paint
+   the pattern over just those runs (a second flood over that colour
+   could spread into pixels that already had it). Lo-res pens are
+   always solid. */
+BANKED_ENTRY void fill_at_impl(int16_t x, int16_t y, uint8_t pen)
+{
+    uint8_t old = gfx_read(x, y);
+    if (!gfx_leaves(pen, old)) {
+        flood(x, y, old, pen, 0);
+        return;
+    }
+    if (gfx_solid(pen))
+        return;   /* already that colour: nothing to do */
+    uint8_t temp = 240;   /* hi-res: 240-243 are the four, solid */
+    while (gfx_leaves(temp, old))
+        ++temp;
+    obj spans = NIL;
+    PROTECT(spans);
+    flood(x, y, old, temp, &spans);
+    for (obj s = spans; s != NIL; s = cdr(cdr(cdr(s))))
+        gfx_span((int16_t)fixval(car(cdr(s))), (int16_t)fixval(car(cdr(cdr(s)))),
+                 (int16_t)fixval(car(s)), pen);
+    UNPROTECT(1);
 }
 
 obj p_fill(void)

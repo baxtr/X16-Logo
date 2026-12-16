@@ -59,12 +59,7 @@ obj p_who(void);
 __attribute__((noinline)) obj turtles_who(void) { return FAR(BANK_TURTLES, p_who()); }
 
 /* the turtle-free drawing commands (prims/draw.c, bank 14) reach the
-   line routine (bank 4, the turtle's), the pixel reader and FILL's
-   flood (bank 13) through these */
-__attribute__((noinline)) void gfx_line_far(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c)
-{
-    FARV(BANK_TURTLE, gfx_line(x0, y0, x1, y1, c));
-}
+   pixel reader and FILL's flood (bank 13) through these */
 __attribute__((noinline)) uint8_t gfx_read_far(int16_t x, int16_t y)
 {
     return FAR(BANK_GRAPHICS2, gfx_read(x, y));
@@ -79,6 +74,9 @@ uint8_t shape_arg_impl(obj x);
 __attribute__((noinline)) uint8_t shape_arg(obj x) { return FAR(BANK_TURTLES, shape_arg_impl(x)); }
 obj shape_obj_impl(uint8_t s);
 __attribute__((noinline)) obj shape_obj(uint8_t s) { return FAR(BANK_TURTLES, shape_obj_impl(s)); }
+
+void turtle_resize_impl(void);
+__attribute__((noinline)) void turtle_resize(void) { FARV(BANK_TURTLE, turtle_resize_impl()); }
 
 void turtle_select_impl(uint8_t n);
 __attribute__((noinline)) void turtle_select(uint8_t n) { FARV(BANK_TURTLES, turtle_select_impl(n)); }

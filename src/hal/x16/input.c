@@ -1,4 +1,4 @@
-/* input.c — the mouse and joysticks (X16), in code bank 13 with their
+/* input.c — the mouse and joysticks (X16), in code bank 15 (BANK_INPUT) with their
  * primitives (src/prims/input.c).
  *
  * The mouse, for MOUSEPOS, BUTTONP, BUTTON, CLICKPOS: The KERNAL
@@ -7,7 +7,7 @@
  * 60 times a second; this reads them. HAL contract: hal.h mouse_get.
  */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
-#pragma clang section text = ".bank13.text" rodata = ".bank13.rodata"
+#pragma clang section text = ".bank15.text" rodata = ".bank15.rodata"
 #endif
 
 #include <cx16.h>

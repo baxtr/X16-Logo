@@ -81,8 +81,8 @@ bool snd_bg_add(uint16_t hz, uint16_t ticks)
 
 /* The mouse's start (the first mouse primitive; mouse.c through
    mouse_start in sound.c): the interrupt in (it samples the mouse), the
-   KERNAL's pointer shown for the 320x240 screen (40x30 cells of 8 pixels;
-   it starts in the middle), and one sample now so the first look has
+   KERNAL's pointer shown for the screen (its size in 8-pixel text cells,
+   40x30 or 80x60; it starts in the middle), and one sample now so the first look has
    one. noinline: reached through FARV (bank.h). */
 __attribute__((noinline)) void mouse_start_x16(void)
 {
@@ -90,7 +90,7 @@ __attribute__((noinline)) void mouse_start_x16(void)
         snd_irq_install();
         snd_irq_on = true;
     }
-    cx16_k_mouse_config(1, 40, 30);
+    cx16_k_mouse_config(1, con_more_cols, (uint8_t)(con_more_rows + 1));   /* the text screen's cells */
     mouse_pos_t p;
     uint8_t b = cx16_k_mouse_get(&p) & 7;
     __asm__ volatile("sei");

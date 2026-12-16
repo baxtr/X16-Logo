@@ -68,6 +68,7 @@ void con_puthex8(uint8_t v)
 /* ---- MORE (hal.h) ---------------------------------------------------- */
 
 static bool more_on, more_drop, more_stop;
+uint8_t con_more_cols = 40, con_more_rows = 29;   /* hal.h: the platform sets them */
 static uint8_t more_rows, more_col;
 
 void con_more_start(void)

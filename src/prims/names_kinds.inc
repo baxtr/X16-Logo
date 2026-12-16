@@ -18,6 +18,7 @@
 #define WSP(n, f, d, lo, hi)  PN_ITEM(n)
 #define TRT(n, f, d, lo, hi)  PN_ITEM(n)
 #define B14(n, f, d, lo, hi)  PN_ITEM(n)
+#define INP(n, f, d, lo, hi)  PN_ITEM(n)
 #else
 #undef PN_KINDS_ON
 #undef MATH
@@ -35,4 +36,5 @@
 #undef WSP
 #undef TRT
 #undef B14
+#undef INP
 #endif

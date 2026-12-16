@@ -60,6 +60,8 @@ void turtle_select(uint8_t n);           /* from any bank (far.c) */
 void turtles_set(obj x, bool show);
 obj  turtles_who(void);
 void turtles_init(void);                 /* turtles.c: after turtle_init */
+void turtle_resize(void);                /* the screen's size changed (far.c) */
+void turtles_home_all(void);             /* turtles.c: every turtle home, heading 0 */
 
 void  turtle_init(void);                /* clear screen, home, pen down, shown */
 void  turtle_clearscreen(void);         /* clean + home (no line drawn) */

@@ -1,0 +1,65 @@
+; the 640x480 4-colour mode (Step 8d): SETRES HIRES LORES SETHIRESCOLORS SETDITHER
+hires
+; one turtle step is one pixel: the field is +-320 x +-240
+print (list pos heading)
+fd 100
+print pos
+; the four colours are 240-243 (black white red cyan); PIXEL gives them
+print pixel 320 140
+print (list pixel 0 0 pixel 639 479 pixel 640 0)
+(setpixel 1 0 242) (setpixel 2 0 243)
+print (list pixel 1 0 pixel 2 0)
+; pen colours 0-3 are those colours too, so solid
+(setpixel 3 0 1)
+print pixel 3 0
+; other colours are dithered: a 4x4 pattern of two of the four
+to pat :c
+for [r 0 3] [(line 10 10 + :r 13 10 + :r :c)]
+output (list pixel 10 10 pixel 11 10 pixel 12 10 pixel 13 10 pixel 10 11 pixel 11 11 ~
+             pixel 12 11 pixel 13 11 pixel 10 12 pixel 11 12 pixel 12 12 pixel 13 12 ~
+             pixel 10 13 pixel 11 13 pixel 12 13 pixel 13 13)
+end
+print pat 12
+print pat 50
+print pat 14
+; SETDITHER "false: the nearest of the four instead
+setdither "false
+print pat 12
+print pat 14
+setdither "true
+; SETHIRESCOLORS: any four colours
+sethirescolors [0 1 5 6]
+print pat 5
+print pat 14
+sethirescolors [0 1 2 3]
+; FILL with a pattern that holds the colour filled over (two passes)
+cs
+(line 100 100 200 100 1) (line 200 100 200 200 1) (line 200 200 100 200 1) (line 100 200 100 100 1)
+(fillat 150 150 12)
+print (list pixel 150 150 pixel 151 150 pixel 150 151 pixel 99 99 pixel 100 100)
+(fillat 150 150 12)
+(fillat 150 150 241)
+print (list pixel 150 150 pixel 151 150)
+; every turtle goes home on a change of mode; shown ones stay shown
+tell [1 2] tell 2 fd 50 tell 1
+lores
+print pos
+tell 2 print pos tell 1
+print pixel 0 0
+setres 640
+setres 320
+; errors
+setres 800
+setres "hires
+sethirescolors [0 1 2]
+sethirescolors [0 1 2 3 4]
+sethirescolors [0 1 2 256]
+sethirescolors 5
+setdither 1
+; a picture
+hires
+cs
+for [i 0 15] [(line 320 470 (:i * 42) 10 (:i * 16 + 2))]
+(fillat 600 300 3)
+pu setxy -250 50 pd setpc 1
+repeat 5 [fd 150 rt 144]

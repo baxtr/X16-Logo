@@ -32,8 +32,8 @@ test/profiling hooks).
    (`MEM_WINDOW`, `mem_bank_set/get`, `mem_bank_count`). On a machine
    with flat memory, allocate `banks × 8 KB` and point the window at
    the selected bank, as `src/hal/host/hal_host.c` does. At least
-   `MIN_BANKS` (`src/core/memmap.h`) are needed; with 55 or more the
-   heap is full size (32,768 nodes). Banks 1–14 hold code only on the
+   `MIN_BANKS` (`src/core/memmap.h`) are needed; with 56 or more the
+   heap is full size (32,768 nodes). Banks 1–15 hold code only on the
    X16; a port can leave them unused (`hal_load_code` returns true).
 3. **A 60 Hz tick** for `hal_wait_ticks` (`WAIT`, `TONE`), and a way to
    notice the user's interrupt key (`hal_stop_key`).
@@ -43,6 +43,11 @@ test/profiling hooks).
    editor); the line reader handles Up/Down with `con_recall` (history,
    kept by the core: `con_history`). The editor needs `ed_screen`,
    `ed_row`, `ed_cursor` (an 80x60 text screen) and keys from `con_getc`.
+   **Graphics** (`gfx_*`): the 320x240 mode's routines are per
+   platform; the 640x480 4-colour mode (`src/hal/hires.c`, with its
+   dithering) is shared and draws through the few routines in
+   `src/hal/hires_io.h` (VRAM as a byte stream, the palette): supply
+   those and it works as is.
 5. **Files** (`hal_fopen` and friends): text files by name, a few open
    at once, for reading or writing: the Logo library's autoload
    (`LOGOLIB/NAME.LG`), `LOAD`, `SAVE`. `con_putc` must honour

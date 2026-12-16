@@ -40,6 +40,7 @@ SECTIONS {
         /* bank 14 also holds data written at run time (.bank14.data:
            the turtles' stored state, services/turtles.c) */
         .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.* .bank14.data .bank14.data.*) }
+        .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.*) }
     } >bankwin
 }
 
@@ -56,6 +57,7 @@ ASSERT(SIZEOF(.bank11) <= 0x1ffc, "code bank 11 is full")
 ASSERT(SIZEOF(.bank12) <= 0x1ffc, "code bank 12 is full")
 ASSERT(SIZEOF(.bank13) <= 0x1ffc, "code bank 13 is full")
 ASSERT(SIZEOF(.bank14) <= 0x1ffc, "code bank 14 is full")
+ASSERT(SIZEOF(.bank15) <= 0x1ffc, "code bank 15 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;

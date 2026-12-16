@@ -378,7 +378,9 @@ another language (see §11, Forth), and free of GC interactions.
       ASK, EACH, 32 turtles as sprites 1-32, shapes SETSH SHAPE PUTSH
       GETSH and the triangle: done 2026-12-16); drawing in screen
       pixels without a turtle (LINE SETPIXEL PIXEL FILLAT: done
-      2026-12-16)
+      2026-12-16); 8d the 640x480 4-colour mode (SETRES HIRES LORES
+      SETHIRESCOLORS SETDITHER: done 2026-12-16; code bank 15, minimum
+      RAM 256 KB)
       turtles; 8d 640x480 4-colour mode; 8e ROM cartridge; then wrap-up
       and audit (with Tim's "make every command fail" checks). `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.

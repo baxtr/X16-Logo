@@ -25,9 +25,13 @@
 #include "hal/hal.h"
 #include "vera.h"
 
-#define COLS       40
-#define ROWS       30
-#define SPLIT_ROWS 5
+/* 40x30 with 5 rows of text under the graphics; 80x60 and 10 in the
+   640x480 mode (con_resize) */
+static uint8_t COLS = 40, ROWS = 30, SPLIT_ROWS = 5;
+/* Whole-row work (clearing, colouring, copying) always does 80 cells:
+   constants keep that code small, and in 40 columns the other 40 are
+   off the screen in the KERNAL's 128-cell-wide map, so harmless. */
+#define ROW_CELLS 80
 #define ATTR_TEXT  0x61   /* white on blue (opaque) */
 #define ATTR_CLEAR 0x01   /* white on colour 0 (transparent) */
 #define VERA_INC_2 (2 << 4)
@@ -52,7 +56,7 @@ static void clear_rows(uint8_t from, uint8_t to, uint8_t attr)
 {
     for (uint8_t y = from; y < to; ++y) {
         vera_addr0(cell(0, y), VERA_INC_1);
-        for (uint8_t x = 0; x < COLS; ++x) {
+        for (uint8_t x = 0; x < ROW_CELLS; ++x) {
             VERA.data0 = ' ';
             VERA.data0 = attr;
         }
@@ -64,7 +68,7 @@ static void recolor_rows(uint8_t from, uint8_t to, uint8_t attr)
 {
     for (uint8_t y = from; y < to; ++y) {
         vera_addr0(cell(0, y) + 1, VERA_INC_2);
-        for (uint8_t x = 0; x < COLS; ++x)
+        for (uint8_t x = 0; x < ROW_CELLS; ++x)
             VERA.data0 = attr;
     }
 }
@@ -79,7 +83,7 @@ static void copy_row(uint8_t from, uint8_t to)
     VERA.control = 0;
     VERA.address = (uint16_t)src;
     VERA.address_hi = (uint8_t)((src >> 16) & 1) | VERA_INC_1;
-    for (uint8_t i = 0; i < 2 * COLS; ++i)
+    for (uint8_t i = 0; i < 2 * ROW_CELLS; ++i)
         VERA.data1 = VERA.data0;
 }
 
@@ -145,6 +149,24 @@ void screen_set(uint8_t m)
     top = ROWS - SPLIT_ROWS;
     clear_rows(0, top, ATTR_CLEAR);
     recolor_rows(top, ROWS, ATTR_TEXT);
+}
+
+/* the 640x480 mode starts or ends (screen.c): the text screen's size
+   changes; its text is cleared, MORE's page follows, the layout (TEXT,
+   SPLIT, FULL) stays */
+void con_resize(bool hires)
+{
+    COLS = hires ? 80 : 40;
+    ROWS = hires ? 60 : 30;
+    SPLIT_ROWS = hires ? 10 : 5;
+    con_more_cols = COLS;
+    con_more_rows = (uint8_t)(ROWS - 1);
+    clear_rows(0, ROWS, ATTR_CLEAR);
+    cx = cy = 0;
+    if (mode == SCREEN_SPLIT)
+        screen_set(SCREEN_SPLIT);   /* the strip at the new bottom */
+    else if (mode == SCREEN_TEXT)
+        recolor_rows(0, ROWS, ATTR_TEXT);
 }
 
 void con_init_x16(void)

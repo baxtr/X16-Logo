@@ -45,7 +45,10 @@ each turtle has its own position, heading, pen, colour and shape: `SETSH
 with `PUTSH n rows` from 16 rows of 16 colours; `ATARI.SHAPE` converts
 Atari Logo shapes), drawing in screen pixels without a turtle (`LINE x1 y1
 x2 y2`, `SETPIXEL x y`, `FILLAT x y`, each with an optional colour, and
-`PIXEL x y`; (0, 0) is the top left), and the screen
+`PIXEL x y`; (0, 0) is the top left), a 640×480 mode (`HIRES` or `SETRES
+640`; `LORES` or `SETRES 320` goes back) with 4 colours at a time, chosen
+with `SETHIRESCOLORS [c1 c2 c3 c4]`, other colours drawn as dither
+patterns (`SETDITHER "false` for the nearest instead) and 80×60 text, and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text
 lines below). The screen is 320×240 with the origin in the middle; positions
@@ -185,7 +188,7 @@ program runs (shapes are exact; the emulator's GIF output may change colours).
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
 `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
-library. At least 248 KB of banked RAM is needed;
+library. At least 256 KB of banked RAM is needed;
 512 KB or more gives the full 256 KB heap.
 
 ### Host build environment variables

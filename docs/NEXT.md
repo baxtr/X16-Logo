@@ -639,10 +639,57 @@ names"): room.
   fill_at (far.c). Resident cost 70 bytes (C stack room 2,422); bank
   13 7,784, bank 14 6,122. tests/draw.lg (the X16's screen checksum
   matches the host's); host 54/54, emulator 49/49.
-- *Next:* 8d (640x480 4-colour mode with dithering), 8e (ROM
-  cartridge), then the Step 8 audit (with Tim's make-every-command-fail
-  checks). Then the agreed cheap names (BURIED, CLEARTEXT/CT, CURSOR,
-  SETCURSOR).
+- *8d, the 640x480 4-colour mode (2026-12-16).* Decided with Tim: one
+  turtle step = 1 pixel (+-320 x +-240); SETRES 320/640 with HIRES/LORES
+  aliases; black/white/red/cyan to start, SETHIRESCOLORS [c1 c2 c3 c4]
+  picks any four (our name: UCBLogo's SETPALETTE n [r g b] is another
+  thing); dithering on by default, SETDITHER "false for the nearest.
+  - *Design.* hal/hires.c is shared by host and X16 (X16: code bank 15)
+    and draws through hal/hires_io.h (VRAM as a byte stream, palette),
+    so both make the same bytes and screen checksums compare them. The
+    four are palette entries 240-243 (layer 0 palette offset 15; saved
+    and put back by LORES); pens 240-243 are solid and PIXEL gives
+    240-243. A pen colour's 4x4 Bayer pattern (one VRAM byte per row)
+    is the best mix of two of the four in sixteenths (weighted RGB
+    distance; worked out on a colour change). FILL with a pattern that
+    holds the colour filled over: flood in a solid temporary colour,
+    noting the runs (a heap list), then paint the pattern over them
+    (prims/fill.c fill_at_impl).
+  - *HAL shape changed:* the gfx_mode table of function pointers is
+    gone. Each gfx_* routine is one function that checks gfx_m: on the
+    6502 indirect calls at every call site cost far more (bank 4 and 13
+    overflowed). gfx_plot/gfx_line are now resident stubs into bank 15
+    (lo-res's too: they moved out of full bank 4, which has 617 bytes
+    free now); read/span/scan/leaves/solid stay in bank 13 and go on to
+    bank 15 in hi-res. The turtle-free LINE calls gfx_line directly.
+  - *X16 display:* scale 128 and layer 0 as a 640-wide 2 bpp bitmap
+    (x16/screen.c); the KERNAL's text map is 128 cells wide, so the
+    console just becomes 80x60 (con_resize; 10-row split strip), MORE's
+    page follows (con_more_cols/rows), the mouse range follows. Sprites
+    show at half size (VERA scales them with everything).
+  - *Moves for room:* mouse/joystick code (prims/input.c, x16/input.c)
+    bank 13 -> 15; BANK_TURTLE_EACH is now bank 0 (only CTRL entries
+    had it). The sine table is 16-bit. Minimum RAM 256 KB (bank 15).
+  - *Found and fixed:* the dither distance squared an int16 in `int`
+    (16 bits on the 6502, 32 on the host): patterns differed. Checked
+    all 256 colours' patterns host vs X16: identical.
+  - *Resident cost* ~600 bytes in all (C stack room 2,422 -> 1,826):
+    stubs into bank 15 (~250), the console's variable size (~250, the
+    compiler can't fold the sums; whole-row loops now always do 80
+    cells to claw some back). To recover later.
+  - *Speed* (emu_bench, before -> after): squares 1.02-1.04 -> 0.97
+    (the lo-res pixel inlined into the line loop, now in bank 15),
+    circles 1.27 -> 1.28-1.30, circle_st 0.75-0.78 -> 0.80-0.81 (a mode
+    check and bank switch per move). Tests: host 55/55; emulator all
+    pass, gc.lg only at normal emulator speed (40 s; it timed out at
+    189 s while the emulator ran 5-8x slow, as the old build did, 345
+    s). tests/hires.lg's picture checksum matches host and X16.
+  - *Limits:* a patterned area can't be refilled as a whole (its
+    pixels of one colour aren't joined), as on 8-bit machines; the
+    host's PPM now uses the full 256-colour palette.
+- *Next:* 8e (ROM cartridge), then the Step 8 audit (with Tim's
+  make-every-command-fail checks). Then the agreed cheap names
+  (BURIED, CLEARTEXT/CT, CURSOR, SETCURSOR).
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
 on Atari Logo (1983; checked in its Reference Manual, archive.org

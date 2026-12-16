@@ -1,4 +1,4 @@
-/* input.c — the mouse and joysticks. Code bank BANK_GRAPHICS2 (13).
+/* input.c — the mouse and joysticks. Code bank BANK_INPUT (15).
  *
  * The mouse: MOUSEPOS, BUTTONP/BUTTON?, BUTTON, CLICKPOS (UCBLogo). The first one used turns the mouse on (the
  * X16 shows its pointer). Positions are in turtle coordinates: the
@@ -14,7 +14,7 @@
  * Return Start, left Shift Select), 1-4 the controller ports.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank13.text" rodata = ".bank13.rodata"
+#pragma clang section text = ".bank15.text" rodata = ".bank15.rodata"
 #endif
 
 #include "core/error.h"

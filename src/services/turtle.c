@@ -28,8 +28,10 @@ static uint8_t mode = TURTLE_WRAP;
 
 /* ---- fixed-point trigonometry ----------------------------------------- */
 
-/* sin(d) * 65536 for whole degrees d = 0..90 */
-static const uint32_t sin_tab[91] = {
+/* sin(d) * 65536 for whole degrees d = 0..89, in 16 bits (half the
+   room of 32: bank 4 is full); sin 90 = 65536 doesn't fit, so sin_at
+   gives it */
+static const uint16_t sin_tab[90] = {
     0, 1144, 2287, 3430, 4572, 5712, 6850, 7987,
     9121, 10252, 11380, 12505, 13626, 14742, 15855, 16962,
     18064, 19161, 20252, 21336, 22415, 23486, 24550, 25607,
@@ -41,8 +43,10 @@ static const uint32_t sin_tab[91] = {
     58903, 59396, 59870, 60326, 60764, 61183, 61584, 61966,
     62328, 62672, 62997, 63303, 63589, 63856, 64104, 64332,
     64540, 64729, 64898, 65048, 65177, 65287, 65376, 65446,
-    65496, 65526, 65536,
+    65496, 65526,
 };
+
+static fix16 sin_at(uint8_t d) { return d == 90 ? 65536L : (fix16)sin_tab[d]; }
 
 /* angle reduced to [0, 360) degrees */
 static fix16 norm360(fix16 d)
@@ -62,11 +66,11 @@ static fix16 norm360(fix16 d)
 static fix16 sin_q1(fix16 r)
 {
     uint8_t i = (uint8_t)(r >> 16);
-    fix16 s = (fix16)sin_tab[i];
+    fix16 s = sin_at(i);
     uint16_t f = (uint16_t)r;
     if (!f)
         return s;
-    fix16 c = (fix16)sin_tab[90 - i];
+    fix16 c = sin_at((uint8_t)(90 - i));
     fix16 fr = ((fix16)f * 1144 + 32768) >> 16;   /* f degrees -> radians (pi/180 = 1144/65536) */
     return s + fix16_mul(fr, c) - fix16_mul((fr * fr) >> 17, s);
 }
@@ -86,7 +90,9 @@ fix16 fix16_sin(fix16 deg)
 
 fix16 fix16_cos(fix16 deg) { return fix16_sin(norm360(deg) + FIX16(90)); }
 
-fix16 fix16_mul(fix16 a, fix16 b)
+/* out of line: several callers, and inlining it has grown bank 4 past
+   its 8 KB when other code changed */
+__attribute__((noinline)) fix16 fix16_mul(fix16 a, fix16 b)
 {
     bool neg = (a < 0) != (b < 0);
     uint32_t ua = a < 0 ? (uint32_t)-a : (uint32_t)a;
@@ -408,4 +414,12 @@ BANKED_ENTRY bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pc)
     return on_screen(*x, *y);
 }
 void turtle_setmode(uint8_t m) { mode = m; }
+
+/* SETRES: the screen's size changed (gfx_set_mode); from any bank
+   through turtle_resize (far.c) */
+BANKED_ENTRY void turtle_resize_impl(void)
+{
+    scr_w = (int16_t)gfx_width();
+    scr_h = (int16_t)gfx_height();
+}
 uint8_t turtle_mode(void) { return mode; }

@@ -71,6 +71,23 @@ void turtles_tell(const uint8_t *n, uint8_t count, bool is_list, bool show)
     told_list = is_list;
 }
 
+/* SETRES: every turtle home and heading 0 (the turtle field changed
+   size), its sprite moved there; pens and shapes stay */
+void turtles_home_all(void)
+{
+    int16_t cx = (int16_t)(gfx_width() / 2), cy = (int16_t)(gfx_height() / 2);
+    for (uint8_t n = 1; n <= TURTLES; ++n) {
+        struct turtle_state *t = n == turtle_num ? &turtle_cur : &slots[n - 1];
+        t->x = t->y = t->h = 0;
+        if (t->shown) {
+            uint8_t k = t->shape == SHAPE_TRIANGLE ? SPR_IMG_TRIANGLE
+                        : t->shape                 ? (uint8_t)(SPR_IMG_SHAPE - 1 + t->shape)
+                                                   : 0;
+            spr_set(n, cx, cy, k, true);
+        }
+    }
+}
+
 /* make turtle n (1..TURTLES) current: the current one goes back to its
    slot and n's state becomes turtle_cur */
 BANKED_ENTRY void turtle_select_impl(uint8_t n)

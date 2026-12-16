@@ -5,7 +5,7 @@
      names.h  the layout of the names in bank BANK_NAMES (offsets),
      names.c  the names themselves, in bank BANK_NAMES.
    The macros (table.c) are MATH PRIM CTRL TURT TRT DAT2 LOOP REPL CTL9
-   FLT SND G2 B10 WSP B14, all (name, function or CTL_*, default, min,
+   FLT SND G2 B10 WSP B14 INP, all (name, function or CTL_*, default, min,
    max). TRT is a turtle primitive run once per told turtle (TELL);
    TURT one that acts once whoever is told (CLEAN, WRAP, the screens).
 
@@ -215,14 +215,14 @@ G2("fill", p_fill, 0, 0, 0)
 G2("label", p_label, 1, 1, 1)
 G2(".polystart", p_polystart, 0, 0, 0)
 G2(".polyend", p_polyend, 1, 1, 1)
-G2("mousepos", p_mousepos, 0, 0, 0)
-G2("clickpos", p_clickpos, 0, 0, 0)
-G2("buttonp", p_buttonp, 0, 0, 0)
-G2("button?", p_buttonp, 0, 0, 0)
-G2("button", p_button, 0, 0, 0)
-G2("joystick", p_joystick, 1, 1, 1)
-G2("joystickp", p_joystickp, 1, 1, 1)
-G2("joystick?", p_joystickp, 1, 1, 1)
+INP("mousepos", p_mousepos, 0, 0, 0)
+INP("clickpos", p_clickpos, 0, 0, 0)
+INP("buttonp", p_buttonp, 0, 0, 0)
+INP("button?", p_buttonp, 0, 0, 0)
+INP("button", p_button, 0, 0, 0)
+INP("joystick", p_joystick, 1, 1, 1)
+INP("joystickp", p_joystickp, 1, 1, 1)
+INP("joystick?", p_joystickp, 1, 1, 1)
 TRT("heading", p_heading, 0, 0, 0)
 TRT("clearscreen", p_clearscreen, 0, 0, 0)
 TRT("cs", p_clearscreen, 0, 0, 0)
@@ -326,3 +326,10 @@ B14("line", p_line, 4, 4, 5)
 B14("setpixel", p_setpixel, 2, 2, 3)
 B14("pixel", p_pixel, 2, 2, 2)
 B14("fillat", p_fillat, 2, 2, 3)
+
+/* screen modes (prims/screen.c, bank 14) */
+B14("setres", p_setres, 1, 1, 1)
+B14("hires", p_hires, 0, 0, 0)
+B14("lores", p_lores, 0, 0, 0)
+B14("sethirescolors", p_sethirescolors, 1, 1, 1)
+B14("setdither", p_setdither, 1, 1, 1)

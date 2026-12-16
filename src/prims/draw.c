@@ -4,8 +4,8 @@
    mode). Not in UCBLogo. They don't move a turtle, take no notice of
    WRAP / WINDOW / FENCE and aren't recorded by FILLED; the colour
    defaults to the pen colour of the (first) told turtle. Code bank
-   BANK_TURTLES (14); the line routine, pixel reader and flood fill are
-   in banks 4 and 13, reached through far.c. */
+   BANK_TURTLES (14); gfx_line may be called from anywhere (hal.h); the
+   pixel reader and flood fill are in bank 13, reached through far.c. */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank14.text" rodata = ".bank14.rodata"
 #endif
@@ -17,8 +17,7 @@
 #include "prims/prims.h"
 #include "services/turtle.h"
 
-void gfx_line_far(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);   /* far.c */
-uint8_t gfx_read_far(int16_t x, int16_t y);
+uint8_t gfx_read_far(int16_t x, int16_t y);   /* far.c */
 void fill_at(int16_t x, int16_t y, uint8_t pen);
 
 /* Input i as a pixel coordinate: rounded to a whole number (positions
@@ -76,7 +75,7 @@ obj p_line(void)
     int16_t x0 = pixel_arg(0), y0 = pixel_arg(1), x1 = pixel_arg(2), y1 = pixel_arg(3);
     uint8_t c = colour_arg(4);
     show_graphics();
-    gfx_line_far(x0, y0, x1, y1, c);
+    gfx_line(x0, y0, x1, y1, c);
     return NOVALUE;
 }
 
@@ -86,7 +85,7 @@ obj p_setpixel(void)
     int16_t x = pixel_arg(0), y = pixel_arg(1);
     uint8_t c = colour_arg(2);
     show_graphics();
-    gfx_line_far(x, y, x, y, c);
+    gfx_line(x, y, x, y, c);
     return NOVALUE;
 }
 

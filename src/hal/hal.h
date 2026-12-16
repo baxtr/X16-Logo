@@ -100,8 +100,10 @@ void hal_dir_close(void);
    hal_stop_key say so once). Output to a file or the editor isn't
    paged. Shared by both platforms (hal/con.c): their con_putc asks
    con_more_pass first, their hal_stop_key con_more_stopped. */
-#define CON_MORE_COLS 40
-#define CON_MORE_ROWS 29   /* the text screen's 30 rows, less the prompt */
+extern uint8_t con_more_cols;   /* 40; 80 in GFX_HIRES */
+extern uint8_t con_more_rows;   /* the text screen's rows less the prompt: 29, 59 */
+#define CON_MORE_COLS con_more_cols
+#define CON_MORE_ROWS con_more_rows
 void con_more_start(void);
 void con_more_end(void);    /* the REPL: at each prompt, after an error */
 bool con_more_pass(char c); /* false: drop c */
@@ -164,42 +166,65 @@ extern uint8_t *hal_host_window;
 #endif
 
 /* ---- graphics (origin top-left) --------------------------------------
- * Drawing goes through a table of per-mode routines (PLAN §5), so other
- * modes (640x480 at 2 bpp, with dithering) can be added without touching
- * callers. Mode 0 is 320x240 with 256 colours; GFX_WIDTH / GFX_HEIGHT are
- * its size. Routines clip to the screen. */
+ * Two modes (PLAN §5); callers don't depend on which. Routines clip to
+ * the screen.
+ *   GFX_LORES  320x240, 256 colours, 1 byte per pixel; GFX_WIDTH x
+ *              GFX_HEIGHT. A colour is a palette entry.
+ *   GFX_HIRES  640x480, 4 colours, 2 bits per pixel (Step 8d; hal/hires.c,
+ *              shared by both platforms). The four are palette entries
+ *              240-243 (gfx_hires_colors copies chosen colours there), so
+ *              pen colours 240-243 draw them solid and gfx_read gives
+ *              240-243. Any other pen colour is drawn as a 4x4 ordered
+ *              (Bayer) pattern of the two nearest of the four mixed in the
+ *              nearest proportion, or as the nearest one with dithering
+ *              off (gfx_dither). The same VRAM bytes as GFX_LORES (76,800).
+ * Both keep the same VRAM: gfx_checksum means the same in both.
+ *
+ * Each routine is one function that looks at the mode itself, not a
+ * table of pointers: on the 6502 a direct call is smaller and faster at
+ * every call site (and the X16's turtle and FILL code banks are full). */
 #define GFX_WIDTH  320
 #define GFX_HEIGHT 240
-struct gfx_mode {
-    uint16_t width, height;
-    void    (*clear)(uint8_t color);
-    void    (*plot)(int16_t x, int16_t y, uint8_t color);
-    void    (*line)(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
-    uint8_t (*read)(int16_t x, int16_t y);    /* 0 off screen. X16: in code bank
-                                                 13 (FILL), so call it from there */
-};
-extern const struct gfx_mode *gfx_mode;       /* current mode */
-static inline uint16_t gfx_width(void) { return gfx_mode->width; }
-static inline uint16_t gfx_height(void) { return gfx_mode->height; }
-static inline void gfx_clear(uint8_t color) { gfx_mode->clear(color); }
-static inline void gfx_plot(int16_t x, int16_t y, uint8_t color) { gfx_mode->plot(x, y, color); }
-static inline void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
-{
-    gfx_mode->line(x0, y0, x1, y1, color);
-}
-static inline uint8_t gfx_read(int16_t x, int16_t y) { return gfx_mode->read(x, y); }
+#define GFX_HIRES_WIDTH  640
+#define GFX_HIRES_HEIGHT 480
+#define GFX_BYTES  76800u   /* the bitmap in either mode */
+enum { GFX_LORES, GFX_HIRES };
+extern uint8_t gfx_m;            /* GFX_LORES or GFX_HIRES (gfx_set_mode sets it) */
+static inline uint16_t gfx_width(void) { return gfx_m ? GFX_HIRES_WIDTH : GFX_WIDTH; }
+static inline uint16_t gfx_height(void) { return gfx_m ? GFX_HIRES_HEIGHT : GFX_HEIGHT; }
+static inline uint8_t gfx_mode_get(void) { return gfx_m; }
+void    gfx_clear(uint8_t color);
+void    gfx_plot(int16_t x, int16_t y, uint8_t color);
+void    gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
+/* X16: plot and line may be called from anywhere (resident stubs into
+   bank 15); read, span, scan, leaves and solid are in bank 13 (FILL's):
+   call them from there */
+uint8_t gfx_read(int16_t x, int16_t y);   /* 0 off the screen */
 /* a horizontal run of pixels x0..x1 (inclusive) on row y, clipped: FILL
-   and LABEL (prims/fill.c). X16: in code bank 13 with them (VERA's
-   auto-increment), so call it from there. */
-void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
+   and LABEL (prims/fill.c) */
+void    gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
 /* FILL's row scan: from x towards end (either way, end included), how
    many pixels come before the first one that is colour (want true) or
    isn't (want false); all of them (|end - x| + 1) if none. A count, so
    it means the same whichever way it goes, even when x == end. x, end
-   and y must be on the screen. X16: bank 13, one VRAM address set then
-   the data port read with auto-increment or -decrement, far faster than
-   gfx_read for each pixel. */
+   and y must be on the screen. X16: one VRAM address set then the data
+   port read with auto-increment or -decrement, far faster than gfx_read
+   for each pixel. */
 uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want);
+/* FILL: does drawing in `color` leave some pixels reading as `old`
+   (gfx_read's colour)? Is `color` drawn as one colour throughout?
+   (Lo-res: leaves is color == old, solid always.) */
+bool    gfx_leaves(uint8_t color, uint8_t old);
+bool    gfx_solid(uint8_t color);
+/* Switch to GFX_LORES or GFX_HIRES: the screen is cleared (colour 0); the
+   console, MORE's page size and the mouse's range follow (80x60 text in
+   GFX_HIRES). Sprites and their places are the caller's (turtles). */
+void gfx_set_mode(uint8_t m);
+/* GFX_HIRES's four colours: the palette entries whose colours to copy to
+   240-243 (now, if GFX_HIRES, and whenever it starts); and dithering on
+   or off. Both last until changed. */
+void gfx_hires_colors(const uint8_t c[4]);
+void gfx_dither(bool on);
 /* The mouse (MOUSEPOS BUTTONP BUTTON CLICKPOS: prims/input.c). The first
    call turns it on; until then nothing is shown. x, y: the pointer's
    pixel on the graphics screen (0..width-1, 0..height-1); buttons: held

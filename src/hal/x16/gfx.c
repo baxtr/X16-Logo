@@ -4,17 +4,25 @@
  * Bresenham (the same walk as the host build, so screen checksums match).
  */
 #include "hal/hal.h"
+#include "hal/hires.h"
 #include "vera.h"
 
-/* Plotting and lines run from the turtle's code bank 4: only the turtle
-   (services/turtle.c, bank 4) calls them, through gfx_mode, so they
-   needn't take low RAM. Clearing stays resident (hal_init clears the
-   screen before the code banks are loaded). They only touch VERA. */
+/* Plotting and lines, of both modes, run from code bank 15 with the
+   640x480 mode (hal/hires.c); gfx_plot and gfx_line are resident stubs
+   that map it, so anyone may call them (the turtle in bank 4 does most;
+   the turtle's bank is full). Read, span, scan and FILL's helpers are
+   in bank 13 with FILL, and look at the mode first (hal.h), going on to
+   bank 15 through the stubs below in hi-res. Clearing stays resident
+   (hal_init clears the screen before the code banks are loaded). */
 #if defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
-#define TURTLE_BANK
+#define LINE_BANK
+#define GRAPHICS2_BANK
 #else
-#define TURTLE_BANK __attribute__((section(".bank4.text"), noinline))
+#define LINE_BANK __attribute__((section(".bank15.text"), noinline))
+#define GRAPHICS2_BANK __attribute__((section(".bank13.text"), noinline))
 #endif
+
+uint8_t gfx_m;   /* GFX_LORES / GFX_HIRES */
 
 static inline uint32_t pixel_addr(uint16_t x, uint8_t y)
 {
@@ -22,8 +30,46 @@ static inline uint32_t pixel_addr(uint16_t x, uint8_t y)
     return VRAM_BITMAP + ((uint32_t)y << 8) + ((uint16_t)y << 6) + x;
 }
 
-static void m0_clear(uint8_t color)
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG: lo-res only */
+/* The 640x480 mode's routines are called from banks 4 and 13, so these
+   resident stubs map bank 15 and put the caller's bank back (core/bank.h
+   rule 3). */
+#define HIRES_BANK 15   /* BANK_HIRES (core/bank.h) */
+#define HI_IN  uint8_t saved_ = RAM_BANK; RAM_BANK = HIRES_BANK
+#define HI_OUT RAM_BANK = saved_
+static __attribute__((noinline)) void hi_clear(uint8_t c) { HI_IN; hires_clear(c); HI_OUT; }
+static __attribute__((noinline)) uint8_t hi_read(int16_t x, int16_t y)
 {
+    HI_IN; uint8_t r = hires_read(x, y); HI_OUT; return r;
+}
+static __attribute__((noinline)) void hi_span(int16_t x0, int16_t x1, int16_t y, uint8_t c)
+{
+    HI_IN; hires_span(x0, x1, y, c); HI_OUT;
+}
+static __attribute__((noinline)) uint16_t hi_scan(int16_t x, int16_t end, int16_t y, uint8_t c, bool want)
+{
+    HI_IN; uint16_t r = hires_scan(x, end, y, c, want); HI_OUT; return r;
+}
+static __attribute__((noinline)) bool hi_leaves(uint8_t c, uint8_t old)
+{
+    HI_IN; bool r = hires_leaves(c, old); HI_OUT; return r;
+}
+static __attribute__((noinline)) bool hi_solid(uint8_t c) { HI_IN; bool r = hires_solid(c); HI_OUT; return r; }
+
+void gfx_set_mode_x16(uint8_t m);   /* screen.c, bank 15 */
+__attribute__((noinline)) void gfx_set_mode(uint8_t m) { HI_IN; gfx_set_mode_x16(m); HI_OUT; }
+__attribute__((noinline)) void gfx_hires_colors(const uint8_t c[4]) { HI_IN; hires_colors(c); HI_OUT; }
+__attribute__((noinline)) void gfx_dither(bool on) { HI_IN; hires_dither(on); HI_OUT; }
+#endif
+
+void gfx_clear(uint8_t color)
+{
+#if !defined(LOGO_SELFTEST)
+    if (gfx_m) {
+        hi_clear(color);
+        return;
+    }
+#endif
     vera_addr0(VRAM_BITMAP, VERA_INC_1);
     /* 320*240 = 76800 = 300 * 256 */
     for (uint16_t row = 0; row < 300; ++row) {
@@ -34,7 +80,9 @@ static void m0_clear(uint8_t color)
     }
 }
 
-static TURTLE_BANK void m0_plot(int16_t x, int16_t y, uint8_t color)
+/* a lo-res pixel (the mode already looked at); inline: it is the line
+   loop's inner step */
+static inline __attribute__((always_inline)) void lo_plot(int16_t x, int16_t y, uint8_t color)
 {
     if ((uint16_t)x >= GFX_WIDTH || (uint16_t)y >= GFX_HEIGHT)
         return;
@@ -42,8 +90,25 @@ static TURTLE_BANK void m0_plot(int16_t x, int16_t y, uint8_t color)
     VERA.data0 = color;
 }
 
-static TURTLE_BANK void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+static LINE_BANK void any_plot(int16_t x, int16_t y, uint8_t color)
 {
+#if !defined(LOGO_SELFTEST)
+    if (gfx_m) {
+        hires_plot(x, y, color);
+        return;
+    }
+#endif
+    lo_plot(x, y, color);
+}
+
+static LINE_BANK void any_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+{
+#if !defined(LOGO_SELFTEST)
+    if (gfx_m) {
+        hires_line(x0, y0, x1, y1, color);
+        return;
+    }
+#endif
     int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
     int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */
     int8_t sx = x0 < x1 ? 1 : -1;
@@ -51,7 +116,7 @@ static TURTLE_BANK void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, 
     int16_t err = dx + dy;
 
     for (;;) {
-        m0_plot(x0, y0, color);
+        lo_plot(x0, y0, color);
         if (x0 == x1 && y0 == y1)
             break;
         int16_t e2 = err * 2;
@@ -61,13 +126,29 @@ static TURTLE_BANK void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, 
 }
 
 #if defined(LOGO_SELFTEST)
-#define GRAPHICS2_BANK
+void gfx_plot(int16_t x, int16_t y, uint8_t color) { any_plot(x, y, color); }
+void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+{
+    any_line(x0, y0, x1, y1, color);
+}
 #else
-#define GRAPHICS2_BANK __attribute__((section(".bank13.text"), noinline))
+__attribute__((noinline)) void gfx_plot(int16_t x, int16_t y, uint8_t color)
+{
+    HI_IN; any_plot(x, y, color); HI_OUT;
+}
+__attribute__((noinline)) void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+{
+    HI_IN; any_line(x0, y0, x1, y1, color); HI_OUT;
+}
 #endif
 
+#if !defined(LOGO_SELFTEST)   /* FILL's: not in SELFTEST.PRG */
 GRAPHICS2_BANK void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
 {
+    if (gfx_m) {
+        hi_span(x0, x1, y, color);
+        return;
+    }
     if ((uint16_t)y >= GFX_HEIGHT || x1 < 0 || x0 >= GFX_WIDTH)
         return;
     if (x0 < 0)
@@ -81,6 +162,8 @@ GRAPHICS2_BANK void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
 
 GRAPHICS2_BANK uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want)
 {
+    if (gfx_m)
+        return hi_scan(x, end, y, color, want);
     bool right = end >= x;
     uint16_t n = (uint16_t)(right ? end - x : x - end) + 1;   /* pixels to look at */
     vera_addr0(pixel_addr((uint16_t)x, (uint8_t)y), right ? VERA_INC_1 : VERA_DEC_1);
@@ -90,17 +173,25 @@ GRAPHICS2_BANK uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t colo
     return i;
 }
 
-/* only FILL (prims/fill.c, bank 13) reads pixels, so this lives there */
-static GRAPHICS2_BANK uint8_t m0_read(int16_t x, int16_t y)
+/* only FILL (prims/fill.c, bank 13) and PIXEL (through far.c) read
+   pixels, so this lives there */
+GRAPHICS2_BANK uint8_t gfx_read(int16_t x, int16_t y)
 {
+    if (gfx_m)
+        return hi_read(x, y);
     if ((uint16_t)x >= GFX_WIDTH || (uint16_t)y >= GFX_HEIGHT)
         return 0;
     vera_addr0(pixel_addr((uint16_t)x, (uint8_t)y), VERA_INC_0);
     return VERA.data0;
 }
 
-static const struct gfx_mode mode0 = {GFX_WIDTH, GFX_HEIGHT, m0_clear, m0_plot, m0_line, m0_read};
-const struct gfx_mode *gfx_mode = &mode0;
+GRAPHICS2_BANK bool gfx_leaves(uint8_t color, uint8_t old)
+{
+    return gfx_m ? hi_leaves(color, old) : color == old;
+}
+
+GRAPHICS2_BANK bool gfx_solid(uint8_t color) { return gfx_m ? hi_solid(color) : true; }
+#endif
 
 uint32_t gfx_checksum(void)
 {

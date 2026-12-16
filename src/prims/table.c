@@ -29,6 +29,7 @@
 /* TRT: a turtle primitive run once per told turtle (far.c turtle_each) */
 #define TRT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLE_EACH},
 #define B14(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLES},   /* tell.c */
+#define INP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_INPUT},     /* input.c */
 
 const struct prim prims[] = {
 #include "prims/prims.def"

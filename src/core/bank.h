@@ -47,13 +47,18 @@
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
-#define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL, mouse, joysticks */
+#define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL */
 #define BANK_NAMES 14   /* the primitives' names (prims/names.c); and: */
 #define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state */
+#define BANK_HIRES 15   /* the 640x480 mode (hal/hires.c, x16/screen.c); */
+#define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
+#define CODE_BANKS 15   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
-   turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). */
-#define BANK_TURTLE_EACH 15
-#define CODE_BANKS 14   /* banks 1..CODE_BANKS come from LOGO.BNK */
+   turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
+   is the KERNAL's, so no primitive's function is there: in the table
+   only the control primitives (CTRL) have it, and the evaluator runs
+   those itself, never through prim_call. */
+#define BANK_TURTLE_EACH 0
 
 /* BSTR("text"): a string constant in the calling file's code bank.
    String literals land in resident .rodata whatever the file's section

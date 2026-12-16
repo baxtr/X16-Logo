@@ -356,6 +356,29 @@ FILLED doesn't record them. MSWLogo/FMSLogo have SETPIXEL and PIXEL
 too, but for the pixel under the turtle (with an [r g b] colour), not
 at x y.
 
+### The 640x480 mode (2026-12-16, Step 8d)
+
+Ours; UCBLogo's screen is whatever window it has. `SETRES 640` (or
+`HIRES`) gives 640x480 with four colours; `SETRES 320` (or `LORES`)
+the usual 320x240 with 256. Either clears the screen and sends every
+turtle home at heading 0 (pens, shapes and shown/hidden stay). In
+640x480 a turtle step is one pixel, so the field is +-320 x +-240, and
+the text under the graphics is 80 columns; turtles show at half size
+(VERA scales sprites with the screen). The four colours start as
+black, white, dark red and cyan (pen colours 0-3); `SETHIRESCOLORS [c1
+c2 c3 c4]` picks any four of the 256 (they are copied into palette
+entries 240-243, put back by LORES). Pen colours 240-243 are the four
+themselves, and PIXEL reports a pixel as one of 240-243. Any other pen
+colour is drawn as a 4x4 ordered (Bayer) pattern of the two nearest of
+the four, or with `SETDITHER "false` as the nearest one. FILL and
+FILLAT fill with the pattern, even when it holds the colour filled
+over; a patterned area can't be refilled as a whole afterwards (its
+pixels of one colour aren't joined), as on 8-bit machines; likewise a
+line drawn in a dithered colour has gaps a FILL passes through. The
+original plan's name SETSCREENMODE became SETRES (Tim's choice, with
+HIRES/LORES); UCBLogo's SETPALETTE n [r g b] (one palette entry) is a
+different thing, so ours is SETHIRESCOLORS.
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and
