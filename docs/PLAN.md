@@ -530,7 +530,11 @@ another language (see §11, Forth), and free of GC interactions.
         in the spirit of Kerbal Space Program), as a guide to an
         advanced version of the duel; higher-precision floats if
         needed. A city builder proposed next (tile graphics; alive,
-        forgiving, no grind).
+        forgiving, no grind). Duel 2 (Tim, 2026-12-17): a showcase,
+        six ships each with a special: seeking missile, temporary
+        shield, active mines that slowly chase (and can hit their
+        layer), cloak until firing, gravity push, random hyperspace
+        jump (details: NEXT.md).
 
 ## 9. Development environment
 

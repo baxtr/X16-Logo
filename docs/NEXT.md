@@ -45,6 +45,19 @@ duel 2. Questions for Tim: (1) TOWARDS as above? (2) these six ships,
 or his own designs? (3) duel 2 as a separate advanced example? (4)
 duel 2 before or after the orbits showcase?
 
+*Answers, 2026-12-17 (Tim; a longer reply was lost):* duel 2 is a
+SHOWCASE (not a teaching example). Its six ships' specials, as Tim
+set them (replacing the proposal above where they differ):
+1. Seeking missile.
+2. Temporary shield.
+3. Active mines that slowly chase the target, and can also hit the
+   ship that laid them.
+4. Cloak, until the ship fires.
+5. Gravity push.
+6. Random hyperspace jump.
+Still open: TOWARDS (standard only, or turtle numbers and DISTANCE);
+duel 2 before or after the orbits showcase; the city builder below.
+
 *City builder* (proposed earlier the same day; also awaiting answers):
 setting (modern, retro-future, island), map 64x64 or 128x128, option B
 (the 16-colour tile layer) as its first step, how live it runs, teaching
