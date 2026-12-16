@@ -441,6 +441,16 @@ another language (see §11, Forth), and free of GC interactions.
         trees (core/procdef.c, bank 9; tests/redefine.lg).
       - [ ] 9b: faster collector; interpreter speed-ups (procedure
         calls, variable lookup).
+        - [x] Sweep a bank at a time in assembly (raw_x16.s
+          heap_sweep_bank; host check LOGO_GC_CHECK compares it with
+          the old sweep, byte for byte), and keep push_mark's table
+          read (volatile trace_mask). One collection at 512 KB:
+          2,795,600 → 995,300 instructions; ~16 a node for the sweep
+          (now ~half), the mark ~430,000 for a small workspace.
+          tmp/step9/gcbench.lg at real speed: 8.84 s → 5.77 s.
+        - [ ] Next: the mark in assembly (it grows with live data);
+          then a sweep spread over frames, a bank per frame
+          (~8 ms each), if the remaining pause still shows in games.
 
 ## 9. Development environment
 

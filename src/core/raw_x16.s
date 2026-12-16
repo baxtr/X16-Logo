@@ -263,3 +263,107 @@ sraw_pop:
         lda mos8(stack_sp)      ; index = new sp
         ldx mos8(stack_sp+1)
         jmp sraw_get            ; tail call: returns the entry in A/X
+
+; ---- heap: sweep one bank (heap.c sweep_bank) -----------------------------
+; void heap_sweep_bank(uint8_t k /* A */): the collector's sweep of heap
+; bank k, the 1024 nodes k*1024 .. k*1024+1023 (bank 0: from FIRST_NODE,
+; 3). A marked node (tag bit 7) is unmarked; any other becomes T_FREE (0)
+; with its a field pointing at the free list so far, and is pushed on it.
+; Highest handle first, so the list comes out in handle order: exactly
+; the C version in heap.c (the host build's; LOGO_GC_CHECK compares it
+; with the simple sweep). The free list and count go in and out through
+; sweep_fl and sweep_nf (heap.c) and are kept in zero page meanwhile.
+;
+; Why assembly: one bank mapping for 1024 nodes, and each node reached
+; with Y through pointers to its page of the tag, a.lo and a.hi planes;
+; through hraw_map (or this loop in C) the sweep was ~85% of a
+; collection, ~80 instructions a node (Step 9b profile).
+;
+; Leaves heap bank k mapped (gc_collect restores the caller's). Uses
+; __rc2-__rc13 and X, Y.
+TAG   = __rc2                   ; [2] -> this page of the tag plane
+ALO   = __rc4                   ; [2] -> ... of the a.lo plane
+AHI   = __rc6                   ; [2] -> ... of the a.hi plane
+HBASE = __rc8                   ; k*4: handle high byte of page 0
+HPAGE = __rc9                   ; handle high byte of this page
+STOP  = __rc10                  ; one below the last index in this page
+                                ; ($FF for 0, or 2 for FIRST_NODE)
+FL    = __rc11                  ; [2] the free list so far
+NFREE = __rc13                  ; low byte of the count; the high byte
+                                ; is counted in sweep_nf+1 directly
+        .section .text.heap_sweep_bank,"ax",@progbits
+        .globl heap_sweep_bank
+heap_sweep_bank:
+        tax                     ; k
+        clc
+        adc mos8(heap_bank0)
+        sta RAM_BANK            ; map heap bank k
+        txa
+        asl
+        asl
+        sta mos8(HBASE)         ; handle high byte = k*4 + page
+        stz mos8(TAG)           ; every page pointer starts at offset 0
+        stz mos8(ALO)
+        stz mos8(AHI)
+        lda sweep_fl
+        sta mos8(FL)
+        lda sweep_fl+1
+        sta mos8(FL+1)
+        lda sweep_nf
+        sta mos8(NFREE)
+        ldx #3                  ; pages 3, 2, 1, 0 of the 1 KB planes
+page:
+        txa
+        ora #$A0                ; plane 0 (tag): $A000 + page*256
+        sta mos8(TAG+1)
+        txa
+        ora #$A8                ; plane 2 (a.lo): $A800 + page*256
+        sta mos8(ALO+1)
+        ora #$AC                ; plane 3 (a.hi): $AC00 + page*256
+        sta mos8(AHI+1)
+        txa
+        ora mos8(HBASE)
+        sta mos8(HPAGE)
+        lda #$FF                ; down to index 0 (stop when Y wraps to
+        sta mos8(STOP)          ; $FF), but in bank 0's first page stop
+        txa                     ; at FIRST_NODE (after 3: Y = 2): nodes
+        ora mos8(HBASE)         ; 0-2 are NIL, UNBOUND and NOVALUE
+        bne 1f
+        lda #2
+        sta mos8(STOP)
+1:      ldy #$FF
+node:
+        lda (mos8(TAG)),y
+        bmi marked
+        lda #0                  ; T_FREE
+        sta (mos8(TAG)),y
+        lda mos8(FL)            ; a = the free list so far
+        sta (mos8(ALO)),y
+        lda mos8(FL+1)
+        sta (mos8(AHI)),y
+        sty mos8(FL)            ; the list starts here now: handle
+        lda mos8(HPAGE)         ; HPAGE:Y
+        sta mos8(FL+1)
+        inc mos8(NFREE)         ; ++count
+        beq carry
+next:   dey                     ; the next node down, until Y reaches
+        cpy mos8(STOP)          ; STOP (each path has its own copy of
+        bne node                ; this, saving a branch)
+        bra 2f
+carry:  inc sweep_nf+1          ; the count's high byte
+        bra next
+marked:
+        and #$7F                ; unmark
+        sta (mos8(TAG)),y
+        dey
+        cpy mos8(STOP)
+        bne node
+2:      dex
+        bpl page
+        lda mos8(FL)
+        sta sweep_fl
+        lda mos8(FL+1)
+        sta sweep_fl+1
+        lda mos8(NFREE)
+        sta sweep_nf
+        rts
