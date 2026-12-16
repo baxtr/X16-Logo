@@ -585,11 +585,12 @@ static obj control(uint8_t ctl)
     return NIL;
 }
 
-/* Arithmetic and comparison on two small integers, done here without a
-   bank switch. Returns false if the general primitive is needed. */
+/* Arithmetic and comparison on two small integers (in pargs[0..1]), done
+   here without a bank switch. Returns false if the general primitive is
+   needed. */
 static inline __attribute__((always_inline)) bool fast_arith(uint8_t idx)
 {
-    obj a = sget(sp - 2), b = sget(sp - 1);
+    obj a = pargs[0], b = pargs[1];
     if (!IS_FIX(a) || !IS_FIX(b))
         return false;
     int16_t x = fixval(a), y = fixval(b);
@@ -607,9 +608,52 @@ static inline __attribute__((always_inline)) bool fast_arith(uint8_t idx)
     } else {
         return false;
     }
-    sp -= 3;   /* two inputs and the call tree */
     eval_mode = false;
     return true;
+}
+
+/* A call whose inputs (at most two) are simple - numbers, quoted words
+   and lists, variables - needs nothing of the evaluator stack: their
+   values go straight into pargs. leaf_inputs evaluates t's inputs into
+   pargs, left to right as the machine's collect loop does (so a variable
+   without a value is reported the same way), and stops at the first
+   input that is itself a call: it outputs that input's index (n if
+   there was none) and leaves the call in leaf_call. The machine then
+   carries on exactly as collect would at that point, so no input is
+   read twice. Step 9b: leaf calls like `first :head`, `:n - 1`,
+   `fput :x :l` are most calls in a typical program; this saves their
+   stack traffic (a push and a read per input, the call tree's push and
+   pop, each mapping a stack bank). */
+static obj leaf_call;
+
+#if defined(HAL_X16)
+/* pargs[0..n-1] = the top n stack entries (core/raw_x16.s) */
+void stack_pargs(uint8_t n);
+#endif
+static inline __attribute__((always_inline)) uint8_t leaf_inputs(obj t, uint8_t n)
+{
+    for (uint8_t i = 0; i < n; ++i) {
+        obj x = i == 0 ? node_b(t) : node_c(t), v = x;
+        if (is_node(x)) {
+            switch (node_tag(x)) {
+            case T_TCONST:
+                v = node_a(x);
+                break;
+            case T_TVAR:
+                v = node_a(node_a(x));
+                if (v == UNBOUND)
+                    err_no_value(node_b(x));
+                break;
+            case T_TCALL:
+                leaf_call = x;
+                return i;
+            default:
+                break;   /* a number */
+            }
+        }
+        pargs[i] = v;
+    }
+    return n;
 }
 
 /* Every 256 instructions (and REPEAT rounds), see whether the STOP key
@@ -650,11 +694,24 @@ static void machine(void)
                     err_no_value(node_b(e));
                 break;
             case T_TCALL:
-                spush(e);
                 ca_tree = e;
                 ca_n = node_extra(e) & TC_NARGS;
-                ca_i = 0;
-                goto collect;
+                if (ca_n > 2) {
+                    spush(e);
+                    ca_i = 0;
+                    goto collect;
+                }
+                ca_i = leaf_inputs(e, ca_n);
+                if (ca_i == ca_n)
+                    goto apply;   /* all simple: no stack used */
+                /* input ca_i is a call: from here on as collect does it,
+                   with the tree and the inputs so far on the stack */
+                spush(e);
+                if (ca_i)
+                    spush(pargs[0]);
+                spush(K_ARG0 + ca_i);
+                expr = leaf_call;
+                continue;   /* eval_mode is still true: evaluate it */
             default:
                 val = e;   /* number */
                 break;
@@ -804,7 +861,17 @@ static void machine(void)
             }
             spush(v);
         }
-        /* all inputs in: apply the call */
+        /* all inputs in: move them to pargs, pop them and the tree */
+#if defined(HAL_X16)
+        stack_pargs(ca_n);   /* core/raw_x16.s */
+#else
+        for (uint8_t i = 0; i < ca_n; ++i)
+            pargs[i] = sget((uint16_t)(sp - ca_n + i));
+#endif
+        sp -= (uint16_t)(ca_n + 1);
+
+    apply:
+        /* the inputs of ca_tree (ca_n of them) are in pargs: apply it */
         proc = node_a(ca_tree);
         if (IS_FIX(proc) && fixval(proc) < P__FIRST_GENERAL) {
             /* an operator primitive (+ - * / = ...): try the fixnum fast
@@ -814,10 +881,7 @@ static void machine(void)
                 continue;
             cur_infix = node_extra(ca_tree) & TC_INFIX;
         }
-        for (uint8_t i = 0; i < ca_n; ++i)
-            pargs[i] = sget((uint16_t)(sp - ca_n + i));
         pargc = ca_n;
-        sp -= (uint16_t)(ca_n + 1);
 
     dispatch:
         /* run proc on pargs. The only call of user_call, so it stays

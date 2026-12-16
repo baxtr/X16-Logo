@@ -59,7 +59,7 @@ silent didn't output to sum  in silent
 undefinedvar has no value
 5
 Stack overflow  in depth
-[if :n = 0 [output 0]]
+[output 1 + depth :n - 1]
 recovered
 1000
 42

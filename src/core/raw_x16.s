@@ -558,3 +558,50 @@ heap_drain:
         jsr heap_trace_fields
         bra 1b
 2:      rts
+
+; ---- void stack_pargs(uint8_t n /* A */) ---------------------------------
+; Copy the top n evaluator-stack entries, stack[sp-n] .. stack[sp-1], to
+; pargs[0] .. pargs[n-1]: a call's inputs, once all are collected
+; (eval.c machine, label `apply`). sp is not changed (the caller pops).
+; In C this was a loop calling sraw_get per input, ~600 instructions a
+; call of the game-step profile (Step 9b); here the index and the
+; pargs offset stay in zero page and each entry costs one SMAP.
+; Each entry is mapped on its own (SMAP), so the run may cross from one
+; 4096-entry stack bank into the next. Leaves a stack bank mapped (as
+; sraw_get does). Uses __rc4-__rc9, A, X, Y.
+SP_IDX  = __rc6                 ; [2] the stack index being copied
+SP_LEFT = __rc8                 ; entries still to copy
+SP_OFF  = __rc9                 ; byte offset into pargs (2 per entry)
+        .section .text.stack_pargs,"ax",@progbits
+        .globl stack_pargs
+stack_pargs:
+        sta mos8(SP_LEFT)
+        beq 2f                  ; no inputs: nothing to copy
+        sec                     ; the first index: sp - n (16-bit)
+        lda mos8(stack_sp)
+        sbc mos8(SP_LEFT)
+        sta mos8(SP_IDX)
+        lda mos8(stack_sp+1)
+        sbc #0
+        sta mos8(SP_IDX+1)
+        stz mos8(SP_OFF)
+1:      lda mos8(SP_IDX)        ; map the entry: SMAP takes the index in
+        ldx mos8(SP_IDX+1)      ; A/X and points __rc4/__rc5 at its
+        SMAP                    ; low byte
+        ldy mos8(SP_OFF)
+        lda (mos8(__rc4))       ; low byte -> pargs[i]
+        sta pargs,y
+        lda mos8(__rc5)         ; high bytes are $1000 higher
+        ora #$10
+        sta mos8(__rc5)
+        lda (mos8(__rc4))       ; high byte -> pargs[i] + 1
+        sta pargs+1,y
+        iny                     ; next pargs slot
+        iny
+        sty mos8(SP_OFF)
+        inc mos8(SP_IDX)        ; next stack entry (16-bit)
+        bne 3f
+        inc mos8(SP_IDX+1)
+3:      dec mos8(SP_LEFT)
+        bne 1b
+2:      rts

@@ -455,6 +455,15 @@ another language (see §11, Forth), and free of GC interactions.
           840,900. Checked: NODES after RECYCLE identical to the C
           mark's through mark-stack overflow, deep nesting, arrays,
           property lists (tmp/step9/markcheck.lg).
+        - [x] Interpreter: calls whose inputs (at most two) are all
+          simple put them straight into pargs (eval.c leaf_inputs);
+          stack_pargs (raw_x16.s) copies collected inputs. Game step
+          31,107 → 29,128 instructions; benchmarks 1–9.5% faster
+          (tailloop, whileloop −9.5%, fib −8.5%, deeprec −5.6%). Under
+          the 20% bar, kept by Tim's choice (2026-12-16): small, local,
+          and they add up in real programs. Further gains need a
+          redesign (denser compiled form, or the stack's top in low
+          RAM); interpreter tuning stops here for Step 9.
         - [ ] Later, if the pause still shows in games: the sweep
           (now ~60% of a collection, fixed by heap size) spread over
           frames, a bank per frame (~8 ms each).
