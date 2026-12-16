@@ -25,34 +25,43 @@ list, variable and procedure primitives (UCBLogo dialect).
 repeat 36 [repeat 4 [fd 60 rt 90] rt 10]
 ```
 
-`FORWARD/FD BACK/BK LEFT/LT RIGHT/RT HOME SETXY SETX SETY SETPOS SETHEADING/SETH`,
-`XCOR YCOR POS HEADING`, `CLEARSCREEN/CS CLEAN PENUP/PU PENDOWN/PD PENDOWNP`,
-`SETPENCOLOR/SETPC PENCOLOR/PC` (0–255, the VERA palette),
-`SHOWTURTLE/ST HIDETURTLE/HT SHOWNP`, `WRAP WINDOW FENCE`, `FILL` (fills
-the area around the turtle in the pen colour, up to any line of another
-colour), `FILLED colour [instructions]` (runs the instructions, then fills the shape
-the turtle went round in the colour and outlines it in the pen colour),
-`LABEL text` (writes the text at the turtle in the pen colour with
-the X16's 8×8 font), the mouse (`MOUSEPOS`, `CLICKPOS`, `BUTTONP/BUTTON?`,
-`BUTTON`; the pointer appears when one is first used), joysticks
-(`JOYSTICK n` outputs the buttons held, e.g. `[up a]`; `JOYSTICKP n`; 0 is
-the keyboard, 1–4 controllers; see [Running in the emulator](#running-in-the-emulator)
-for game controllers), up to 32 turtles (`TELL 2` or `TELL [1 2 3]` chooses
-which turtles the turtle commands go to; `WHO` says which; `ASK 2 [FD 10]`
-and `EACH [SETH 90 * WHO]` run a list for other turtles or each in turn;
-each turtle has its own position, heading, pen, colour and shape: `SETSH
-"triangle` for the classic Logo triangle, or `SETSH 1`-`32` for a shape made
-with `PUTSH n rows` from 16 rows of 16 colours; `ATARI.SHAPE` converts
-Atari Logo shapes), drawing in screen pixels without a turtle (`LINE x1 y1
-x2 y2`, `SETPIXEL x y`, `FILLAT x y`, each with an optional colour, and
-`PIXEL x y`; (0, 0) is the top left), a 640×480 mode (`HIRES` or `SETRES
-640`; `LORES` or `SETRES 320` goes back) with 4 colours at a time, chosen
-with `SETHIRESCOLORS [c1 c2 c3 c4]`, other colours drawn as dither
-patterns (`SETDITHER "false` for the nearest instead) and 80×60 text, and the screen
-layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
-text screen; the first turtle command splits it (graphics above, five text
-lines below). The screen is 320×240 with the origin in the middle; positions
-are limited to ±8191.
+The screen is 320×240 with the origin in the middle; positions are
+limited to ±8191. Logo starts with the text screen; the first turtle
+command splits it (graphics above, five text lines below).
+
+- **Moving and the pen:** `FORWARD/FD BACK/BK LEFT/LT RIGHT/RT HOME SETXY
+  SETX SETY SETPOS SETHEADING/SETH`, `XCOR YCOR POS HEADING`,
+  `CLEARSCREEN/CS CLEAN PENUP/PU PENDOWN/PD PENDOWNP`, `SETPENCOLOR/SETPC
+  PENCOLOR/PC` (0–255, the VERA palette), `SHOWTURTLE/ST HIDETURTLE/HT
+  SHOWNP`, `WRAP WINDOW FENCE`.
+- **Filling and text:** `FILL` fills the area around the turtle in the
+  pen colour, up to any line of another colour. `FILLED colour
+  [instructions]` runs the instructions, then fills the shape the turtle
+  went round in the colour and outlines it in the pen colour. `LABEL
+  text` writes the text at the turtle in the pen colour with the X16's
+  8×8 font.
+- **Several turtles:** up to 32. `TELL 2` or `TELL [1 2 3]` chooses which
+  turtles the turtle commands go to, and `WHO` says which. `ASK 2 [FD
+  10]` runs a list for other turtles; `EACH [SETH 90 * WHO]` runs it for
+  each told turtle in turn. Each turtle has its own position, heading,
+  pen, colour and shape.
+- **Shapes:** `SETSH "triangle` gives the classic Logo triangle, `SETSH
+  1`–`32` a shape made with `PUTSH n rows` from 16 rows of 16 colours;
+  `SHAPE` and `GETSH n` read them back. `ATARI.SHAPE` converts Atari
+  Logo shapes.
+- **Drawing without a turtle**, in screen pixels with (0, 0) at the top
+  left: `LINE x1 y1 x2 y2`, `SETPIXEL x y` and `FILLAT x y`, each with an
+  optional colour, and `PIXEL x y`.
+- **640×480:** `HIRES` or `SETRES 640` (`LORES` or `SETRES 320` goes
+  back) gives 4 colours at a time, chosen with `SETHIRESCOLORS [c1 c2 c3
+  c4]`, and 80×60 text. Other colours are drawn as dither patterns
+  (`SETDITHER "false` for the nearest instead).
+- **The mouse:** `MOUSEPOS`, `CLICKPOS`, `BUTTONP/BUTTON?`, `BUTTON`; the
+  pointer appears when one is first used.
+- **Joysticks:** `JOYSTICK n` outputs the buttons held, e.g. `[up a]`;
+  `JOYSTICKP n`. 0 is the keyboard, 1–4 controllers (see [Running in the
+  emulator](#running-in-the-emulator) for game controllers).
+- **Screen layouts:** `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`.
 
 ## The language
 

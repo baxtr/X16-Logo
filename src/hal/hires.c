@@ -3,7 +3,8 @@
  * Shared by both platforms: it draws through hires_io.h (VRAM as a byte
  * stream, the palette), so the host and the X16 make the same bytes and
  * the tests' screen checksums compare them. X16: code bank BANK_HIRES
- * (15), reached through the mode table's resident stubs (x16/gfx.c).
+ * (15), reached through the resident stubs in x16/gfx.c (each gfx_*
+ * routine there looks at the mode and calls these in GFX_HIRES).
  *
  * Pixels are 2 bits, four to a byte, the leftmost in bits 7-6; a row is
  * 160 bytes. The four colours are palette entries 240-243 (the layer's
@@ -133,7 +134,7 @@ static bool on_screen(int16_t x, int16_t y)
     return (uint16_t)x < GFX_HIRES_WIDTH && (uint16_t)y < GFX_HIRES_HEIGHT;
 }
 
-/* ---- the mode table's routines (hal.h) -------------------------------- */
+/* ---- the drawing routines (hal.h gfx_*, in GFX_HIRES) ------------------ */
 
 HIRES_ENTRY void hires_clear(uint8_t c)
 {

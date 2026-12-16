@@ -72,7 +72,8 @@ uint8_t screen_get(void);
  * Names are relative to the program's directory, e.g. "LOGOLIB/MAP.LG"
  * (X16: next to LOGO.PRG, at most HAL_NAME_MAX characters; host: under
  * $LOGO_FSROOT, default "lib"). Mode 'r' reads, 'w' writes (replacing
- * the file), 'a' adds to its end. */
+ * the file), 'a' adds to its end. X16 cartridge build: a file to read
+ * that isn't on the drive may come from the cartridge (x16/file.c). */
 #define HAL_FILES    6   /* Tim, 2026-12-11; X16: logical files 4-9 */
 #define HAL_NAME_MAX 40
 int8_t hal_fopen(const char *name, char mode);   /* handle, or -1        */
@@ -233,7 +234,7 @@ void gfx_dither(bool on);
    take_click; cx, cy: where that press was (where the pointer started,
    before any). Presses are noticed between calls, however far apart.
    X16: the KERNAL's pointer (sprite 0, image at VRAM $13000), sampled
-   60 times a second by our interrupt (sndirq.s); code bank 13.
+   60 times a second by our interrupt (sndirq.s); code bank 15.
    Host: a mouse that doesn't move, from LOGO_MOUSE="x y buttons"
    (default the centre, as the X16's pointer starts; buttons also make
    one click there). */
@@ -250,7 +251,7 @@ void mouse_get(struct hal_mouse *m, bool take_click);
    bit 0 right, 1 left, 2 down, 3 up, 4 start, 5 select, 6 Y, 7 B,
    8 R, 9 L, 10 X, 11 A (the KERNAL's order, made active-high).
    X16: the KERNAL's JOYSTICK_GET (its interrupt reads the controllers);
-   code bank 13. Host: LOGO_JOY="n held" for one connected joystick. */
+   code bank 15. Host: LOGO_JOY="n held" for one connected joystick. */
 bool joy_get(uint8_t n, uint16_t *held);
 
 /* Adler-style checksum of every pixel in row order (s1 = sum of pixels,
@@ -265,8 +266,9 @@ uint32_t gfx_checksum(void);
 #define SPR_TURTLES 32
 /* sprite n centred on screen pixel (x, y), showing image k: the turtle
    at heading 10*k (k < SPR_HEADINGS), the triangle at heading 20*(k -
-   SPR_IMG_TRIANGLE), or shape k - SPR_IMG_SHAPE + 1. Before
-   spr_load_images every turtle or triangle image is a plain arrow. */
+   SPR_IMG_TRIANGLE), or shape k - SPR_IMG_SHAPE + 1. Call
+   spr_load_images before showing a turtle or triangle (X16: until then
+   SELFTEST.PRG shows a plain arrow, LOGO.PRG nothing useful). */
 #define SPR_HEADINGS     36
 #define SPR_TRI_HEADINGS 18
 #define SPR_IMG_TRIANGLE 36

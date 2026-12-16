@@ -376,7 +376,7 @@ another language (see §11, Forth), and free of GC interactions.
       - Room work (2026-12-16): code bank 14 (BANK_NAMES) holds the
         primitives' names, out of resident RAM; C stack room 1,295 ->
         3,032 bytes. Minimum RAM 248 KB.
-- [ ] **Step 8 — Extras.** Checkpoints (proposed 2026-12-11): 8a
+- [x] **Step 8 — Extras.** Checkpoints (proposed 2026-12-11): 8a
       `FILL`, `LABEL` and `FILLED` (bank 13; done 2026-12-11); 8b mouse
       and joystick (done 2026-12-11); 8c multiple turtles (TELL, WHO,
       ASK, EACH, 32 turtles as sprites 1-32, shapes SETSH SHAPE PUTSH
@@ -387,7 +387,8 @@ another language (see §11, Forth), and free of GC interactions.
       RAM 256 KB); 8e the ROM cartridge (`make cart`: LOGO.CRT and
       LOGO.BIN, banks 32-43; boots with no SD card, the library read
       from ROM: done 2026-12-16); then wrap-up
-      and audit (with Tim's "make every command fail" checks). `FILL`, `LABEL`, multiple turtles, mouse/joystick,
+      and audit (with Tim's "make every command fail" checks; done
+      2026-12-16, NEXT.md). `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.
 - [ ] **Step 9 — Games.** Three loop styles, each with a demo program:
       - *Turn-based* (blocking `READCHAR`/`READLIST`): tic-tac-toe with a

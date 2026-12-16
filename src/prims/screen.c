@@ -12,6 +12,8 @@
 #include "prims/prims.h"
 #include "services/turtle.h"
 
+void show_graphics(void);   /* prims/draw.c */
+
 /* Mode m: the screen cleared, every turtle home at heading 0 (the
    turtle field is the new screen's size: one step is one pixel, so
    +-320 x +-240 in 640x480), and the graphics shown. Pens, shapes and
@@ -21,8 +23,7 @@ static obj set_res(uint8_t m)
     gfx_set_mode(m);
     turtle_resize();
     turtles_home_all();
-    if (screen_get() == SCREEN_TEXT)
-        screen_set(SCREEN_SPLIT);
+    show_graphics();
     return NOVALUE;
 }
 

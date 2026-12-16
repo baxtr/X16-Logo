@@ -103,8 +103,11 @@ $(HOST_BIN): $(ALL_DEPS)
 $(LIB_INDEX): $(LIB_LG) tools/make_lib_index.py
 	@python3 tools/make_lib_index.py lib/LOGOLIB > $@
 
+# also checks the X16's own float helpers (src/hal/x16/float.c) against
+# the host's floats
 test: $(HOST_BIN) $(LIB_INDEX)
 	@tools/run_tests.sh $(HOST_BIN)
+	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float tools/test_float.c && $(BUILD)/host/test_float
 
 # LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation
 # without PROTECT shows up as a wrong result or a "freed node" abort.

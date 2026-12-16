@@ -57,8 +57,9 @@ static uint8_t colour_arg(uint8_t i)
     return (uint8_t)c;
 }
 
-/* drawing shows the graphics, as a turtle command does */
-static void show_graphics(void)
+/* drawing shows the graphics, as a turtle command does (also SETRES:
+   prims/screen.c, the same bank) */
+void show_graphics(void)
 {
     if (screen_get() == SCREEN_TEXT)
         screen_set(SCREEN_SPLIT);

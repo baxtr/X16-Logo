@@ -25,8 +25,12 @@ test/profiling hooks).
 ## What a port provides
 
 1. **Every function in `hal.h`.** Each group says what it must do.
-   Sound (`snd_*`, `fm_*`), the turtle sprites (`spr_*`, one per turtle) and screen
-   layout (`screen_set`) may do nothing on a machine without them.
+   Sound (`snd_*`, `fm_*`), showing the turtles (`spr_set`,
+   `spr_load_images`: one sprite per turtle) and screen layout
+   (`screen_set`) may do nothing on a machine without them. The shapes
+   (`spr_shape_put_row`, `spr_shape_get_row`) must be kept, as `GETSH`
+   reads them back. Without a mouse or joysticks, `mouse_get` reports
+   a still pointer and `joy_get` says none is connected.
 2. **Banked RAM, or a flat-memory imitation of it.** The heap and the
    evaluator stack live in 8 KB banks seen through one window
    (`MEM_WINDOW`, `mem_bank_set/get`, `mem_bank_count`). On a machine

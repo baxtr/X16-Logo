@@ -1,7 +1,9 @@
 /* gfx.c — VERA bitmap drawing and the turtle sprite (X16).
  *
- * Mode 0: 320x240x8 bitmap on layer 0. Per-pixel writes and software
+ * GFX_LORES: 320x240x8 bitmap on layer 0. Per-pixel writes and software
  * Bresenham (the same walk as the host build, so screen checksums match).
+ * GFX_HIRES (640x480x2) is hal/hires.c, shared with the host; the
+ * display set-up for both is x16/screen.c.
  */
 #include "hal/hal.h"
 #include "hal/hires.h"
@@ -209,7 +211,11 @@ uint32_t gfx_checksum(void)
 
 /* ---- turtle sprite --------------------------------------------------- */
 
-/* 16x16 arrow pointing up; '#' = body colour, '+' = outline, '.' = clear */
+#if defined(LOGO_SELFTEST)
+/* SELFTEST.PRG's turtle, as it has no TURTLES.BIN (LOGO.PRG loads the
+   real images, spr_load_images, before any sprite is shown, so it
+   doesn't keep this): a 16x16 arrow pointing up; '#' = body colour,
+   '+' = outline, '.' = clear */
 static const char turtle_img[16][17] = {
     ".......++.......",
     "......+##+......",
@@ -228,8 +234,9 @@ static const char turtle_img[16][17] = {
     "+####+....+####+",
     "+++++......+++++",
 };
+#endif
 
-static bool spr_4bpp;   /* the 36 turtle images are loaded (else the arrow) */
+static bool spr_4bpp;   /* the turtle images are loaded (else SELFTEST's arrow) */
 
 /* Sprite images are 32-byte aligned and VERA takes their address / 32
    (12 bits), so image places are kept in those units: 16-bit sums,
@@ -292,12 +299,14 @@ static void spr_hide_all(void)
 
 void spr_init_x16(void)
 {
+#if defined(LOGO_SELFTEST)
     vera_addr0(VRAM_TURTLE, VERA_INC_1);
     for (uint8_t r = 0; r < 16; ++r)
         for (uint8_t c = 0; c < 16; ++c) {
             char p = turtle_img[r][c];
             VERA.data0 = p == '#' ? 5 /* green */ : p == '+' ? 1 /* white */ : 0;
         }
+#endif
     spr_4bpp = false;
     spr_hide_all();
     vera_sprites_enable(1);

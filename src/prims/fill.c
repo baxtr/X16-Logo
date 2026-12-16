@@ -4,8 +4,10 @@
  * FILL (UCBLogo): fills the region of the screen the turtle is in, in
  * the pen colour. The region is the turtle's pixel and every pixel of
  * the same colour joined to it across, up or down, so any line in
- * another colour bounds it. A solid fill only, for now (patterns,
- * bitmaps and procedural fills are for later: docs/NEXT.md).
+ * another colour bounds it. In 320x240 the fill is solid; in 640x480 a
+ * pen colour that isn't one of the four fills with its dither pattern
+ * (fill_at_impl). Bitmap and procedural fills are for later
+ * (docs/NEXT.md).
  *
  * The fill works a row at a time: from a pixel, widen to the run of
  * that colour on its row, paint the run (gfx_span), then look along the
@@ -70,9 +72,6 @@ static void look(int16_t x0, int16_t x1, int16_t y, uint8_t old)
     }
 }
 
-/* Fill from pixel x, y (on the screen) in colour pen: FILL at the
-   turtle, FILLAT (prims/draw.c, bank 14, through fill_at in far.c) at
-   any pixel. */
 /* The flood: from pixel x, y, every joined pixel of colour old painted
    in pen, which must leave none of them reading as old (or it would
    never end). With spans non-NULL, each run painted is also noted on
@@ -101,7 +100,11 @@ static void flood(int16_t x, int16_t y, uint8_t old, uint8_t pen, obj *spans)
     }
 }
 
-/* In the 640x480 mode a dithered pen leaves some pixels in some of the
+/* Fill from pixel x, y (on the screen) in colour pen: FILL at the
+   turtle, FILLAT (prims/draw.c, bank 14, through fill_at in far.c) at
+   any pixel.
+
+   In the 640x480 mode a dithered pen leaves some pixels in some of the
    four colours. If old is one of them (filling black with a dark red
    that mixes red and black, say), painting the pattern would leave
    pixels still reading as old and the flood would never end. Then:

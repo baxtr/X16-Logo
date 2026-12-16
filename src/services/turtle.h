@@ -33,9 +33,9 @@ enum { TURTLE_WRAP, TURTLE_WINDOW, TURTLE_FENCE };
    others' state waits in bank 14 (turtles.c), and turtle_select(n)
    swaps turtle n in. TELL sets the told list; a primitive marked "per
    turtle" in prims.def (TRT) runs once for each told turtle, selected
-   in turn (turtle_each in far.c). Position, heading, pen and shown
-   belong to each turtle; the edge mode, FILLED's recording and the
-   screen are shared. */
+   in turn (turtle_each in far.c). Position, heading, pen (up or down,
+   colour), shown and shape belong to each turtle; the edge mode,
+   FILLED's recording and the screen are shared. */
 #define TURTLES SPR_TURTLES
 struct turtle_state {
     fix16 x, y, h;          /* position, heading */

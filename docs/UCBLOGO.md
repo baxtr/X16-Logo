@@ -314,7 +314,7 @@ to; a list may repeat a number (`TELL [1 1] FD 10` moves turtle 1
 twice, as Atari). `WHO` outputs the number, or the list if TELL was
 given a list. A turtle told for the first time appears at home (Atari's
 rule); the others start hidden. Each turtle has its own position,
-heading, pen (up/down, colour) and shown/hidden; WRAP/WINDOW/FENCE, the
+heading, pen (up/down, colour), shown/hidden and shape; WRAP/WINDOW/FENCE, the
 screen and FILLED are shared. With several told, a command runs for
 each in turn and an operation (XCOR, POS, ...) gives the first one's
 value; CLEARSCREEN clears once and homes each; FENCE needs every told
@@ -344,8 +344,8 @@ WHEN, TOUCHING, OVER.
 ### Drawing without a turtle (2026-12-16)
 
 Ours; UCBLogo has none. In screen pixels: (0, 0) is the top left, x
-0-319 to the right, y 0-239 downwards (Tim's choice: suits games and
-tiles, and carries to the 640x480 mode). `LINE x1 y1 x2 y2 (colour)`
+0-319 to the right, y 0-239 downwards (0-639 and 0-479 in the 640x480
+mode; Tim's choice: suits games and tiles). `LINE x1 y1 x2 y2 (colour)`
 draws the same pixels a turtle would; `SETPIXEL x y (colour)`; `PIXEL
 x y` outputs the colour there, or -1 off the screen; `FILLAT x y
 (colour)` fills from that pixel as FILL does from the turtle. The

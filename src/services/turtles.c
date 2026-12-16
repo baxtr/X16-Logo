@@ -4,7 +4,7 @@
 
    The stored states live in bank 14 itself (section .bank14.data,
    loaded with the code from LOGO.BNK), not in resident RAM: 32 turtles
-   x 15 bytes would cost resident room the C stack needs. So only code
+   x 16 bytes would cost resident room the C stack needs. So only code
    in this bank may touch slots[]. The current turtle's state is
    turtle_cur (turtle.c, resident), which the engine in bank 4 uses
    directly. */

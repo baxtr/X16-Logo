@@ -1,6 +1,6 @@
-/* hires.h — hal/hires.c's routines (GFX_HIRES), for the platforms'
-   mode tables and gfx_set_mode. X16: code bank 15; call them through
-   the resident stubs in x16/gfx.c. */
+/* hires.h — hal/hires.c's routines (GFX_HIRES), called by each
+   platform's gfx_* routines in that mode and by its gfx_set_mode. X16:
+   code bank 15; call them through the resident stubs in x16/gfx.c. */
 #ifndef HAL_HIRES_H
 #define HAL_HIRES_H
 

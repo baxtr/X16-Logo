@@ -728,8 +728,49 @@ names"): room.
   - *For the real card:* which card it is decides how LOGO.BIN gets
     written (programmer or its own flasher); the image starts at bank
     32. Untested on hardware so far.
-- *Next:* the Step 8 audit (with Tim's make-every-command-fail
-  checks). Then the agreed cheap names (BURIED, CLEARTEXT/CT, CURSOR,
+- **Done 2026-12-16: the Step 8 audit** (with Tim's make-every-command-
+  fail checks; code, comments and docs; optimisations).
+  - *Failure checks:* a script of ~170 bad calls (tmp/audit/fail.lg,
+    not kept: every Step 8 primitive with wrong types, ranges, list
+    shapes and counts; FILLED/ASK/EACH with errors, THROW and STOP
+    inside; LOAD/SAVE/OPENREAD on missing files and folders, too many
+    files open, CLOSE/SETREAD of unopened ones; sound) on host and X16:
+    the same output on both, every error named the right input, and
+    after all of it no file was open and the turtle state was as left.
+    STOP (host, SIGINT) inside ASK, EACH, FILLED, FILLAT, PUTSH/GETSH
+    and hi-res LINE loops: stops, told turtles back, next line runs.
+    Nothing crashed with a wrong bank mapped. Found nothing to fix;
+    noted: a THROW caught inside FILLED leaves recording on until the
+    prompt (bounded by POLY_MAX; harmless); TONE with a duration or
+    frequency <= 0 does nothing (by design).
+  - *Resident room 1,799 -> 3,996 bytes of C stack:*
+    - src/hal/x16/float.c replaces compiler-rt's int->float and float
+      compare helpers (__floatsisf 914 bytes, __floatunsisf 852,
+      __lesf2 & co 280, __gesf2 321, __unordsf2 95 -> ~560 in all).
+      Same results: tools/test_float.c (run by make test) checks 8 M
+      conversions and 12 M compares (NaN, inf, +-0, denormals) against
+      the host. Speed: float-heavy benches 4-8% faster, the rest the
+      same (all 18 tests/bench within noise).
+    - The placeholder arrow sprite (272 bytes + its loop) is
+      SELFTEST-only: LOGO.PRG loads the real images before showing any.
+  - *Comments/docs fixed:* stale "mode table" wording (hires.c,
+    hires.h), mouse/joystick bank (hal.h: 15, not 13), FILL's header
+    (patterns in 640x480), an orphaned comment in fill.c, turtle state
+    size (16 bytes), per-turtle state lists (turtle.h, UCBLOGO.md: also
+    shape), PIXEL ranges in 640x480 (UCBLOGO.md), PORTING (shapes must
+    be stored; mouse/joystick without hardware), hal.h's files note
+    (cartridge). README's turtle section is now a list (it was one
+    paragraph), with SHAPE and GETSH added.
+  - *Redundancy:* show_graphics shared within bank 14 (draw.c,
+    screen.c). Kept on purpose: the per-bank copies of show_graphics
+    (bank 4) and x_ctl (eval.c, unwind.c) - banks can't call each
+    other; PUTSH checking all rows before writing any; gfx_plot, used
+    only by WRAP's per-pixel wrapped line (drawing it as one gfx_line
+    per screen tile would be slower for long moves).
+  - *Still open from the float note above:* __mulsf3, __addsf3,
+    __divsf3, __fixsfsi (~1.5 KB together) and the 64-bit helpers
+    stay; with nearly 4 KB of room now there's no pressure.
+- *Next:* the agreed cheap names (BURIED, CLEARTEXT/CT, CURSOR,
   SETCURSOR).
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
