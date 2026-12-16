@@ -379,6 +379,26 @@ original plan's name SETSCREENMODE became SETRES (Tim's choice, with
 HIRES/LORES); UCBLogo's SETPALETTE n [r g b] (one palette entry) is a
 different thing, so ours is SETHIRESCOLORS.
 
+### The text window and BURIED (2026-12-16)
+
+`CLEARTEXT`/`CT`, `CURSOR`, `SETCURSOR [column row]` as UCBLogo:
+positions from the top left of the text window, which here is the
+whole text screen (TEXTSCREEN, 40x30) or the strip under the graphics
+(SPLITSCREEN and FULLSCREEN, 40x5); 80x60 and 80x10 in the 640x480
+mode. SETCURSOR outside the window, or with anything but two whole
+numbers, is "setcursor doesn't like [...] as input" (as UCBLogo, which
+also names the list). Turning a split on moves the cursor to the
+strip's bottom row, so CURSOR there is [0 4] after a newline. The host
+build keeps the same cursor without a screen, so tests agree.
+
+`BURIED` outputs a contents list of what is buried, as UCBLogo. Ours
+buries a name for all three kinds at once (BURY "v buries a procedure,
+variable and property list called v; UCBLogo's BURY takes a contents
+list to say which), so BURIED lists a buried name in each part where it
+has something. Library procedures are buried when autoloaded, so they
+show (`[[foo lib.collect map] ...]`); UCBLogo's own system variables
+(`caseignoredp`, `logoversion` ...) don't exist here.
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and

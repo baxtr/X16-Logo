@@ -85,11 +85,11 @@ end
 | Arrays | `{a b c}` `{a b}@0` `ARRAY MDARRAY LISTTOARRAY ARRAYTOLIST ARRAYP SETITEM MDITEM MDSETITEM .SETITEM .EQ .SETFIRST .SETBF` (up to 59,049 members) |
 | Property lists | `PPROP GPROP REMPROP PLIST PLISTP PLISTS` |
 | Variables | `MAKE THING :name LOCAL LOCALMAKE NAME NAMEP IGNORE` |
-| Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP` |
+| Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP BURIED` |
 | Control | `RUN IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF WAIT BYE` (`WAIT` in 60ths of a second) |
 | Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` |
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
-| Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?` |
+| Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?`; `CLEARTEXT/CT` clears the text, `CURSOR` and `SETCURSOR [column row]` read and move the text cursor (from the top left of the text: the whole screen, or the strip under the graphics) |
 | Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends); `BGTONE hz 60ths` (queued, plays in the background; `0` is a rest), `QUIET SOUNDP/SOUND?`; `PLAY [t120 o4 l8 c d e f g2]` (YM2151 FM, X16 BASIC `FMPLAY` notation, waits until the tune ends), `INSTRUMENT n` (ROM patch 0-162, as `FMINST`) |
 | Workspace | `PO/PRINTOUT POALL POPS PONS POPLS POT POTS` (procedures as typed, comments included), `TEXT DEFINE COPYDEF`, `ERASE/ER ERALL ERPS ERNS ERPLS ERN ERPL`, `PROCEDURES NAMES PLISTS CONTENTS`, `PRIMITIVES` (every built-in name, sorted), `PROCEDUREP PRIMITIVEP DEFINEDP` (and `?` forms) |
 | Editor | `EDIT name` (or a list, or a contents list) `ED EDALL EDPS EDNS EDPLS EDN EDPL`: an 80×60 full-screen editor; arrows, Home/End (or Ctrl+A/Ctrl+E), PgUp/PgDn, Backspace/Del, Tab; **F2** saves the changes (and runs any instructions), **F10**, **Esc** or **STOP** quit without saving; **F4** cuts the cursor's line, **F6** copies it, **F8** pastes above the cursor's line (F4 or F6 again at once takes the next line too); F1 Help, F3 Find, F5 Load, F7 Format are planned; `(EDIT)` edits the same again |

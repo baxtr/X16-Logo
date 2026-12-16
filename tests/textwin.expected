@@ -1,0 +1,32 @@
+abc[3 0]
+[5 2]
+[39 29]
+abcd[2 4]
+setcursor doesn't like [5] as input
+setcursor doesn't like a as input
+setcursor doesn't like [] as input
+setcursor doesn't like [-1 0] as input
+setcursor doesn't like [40 0] as input
+setcursor doesn't like [0 30] as input
+setcursor doesn't like [1.5 2] as input
+setcursor doesn't like [1 2 3] as input
+setcursor doesn't like [[1] 2] as input
+You don't say what to do with [0 14]
+[0 4]
+setcursor doesn't like [0 5] as input
+[10 4]
+[0 0]
+[0 9]
+[79 9]
+setcursor doesn't like [80 0] as input
+[0 59]
+[0 0]
+[[] [] []]
+foo defined
+[[foo] [v] [pl]]
+[[] [] []]
+[[foo] [] [pl]]
+[2 4]
+[foo lib.collect map]
+[[foo lib.collect map] [] [pl]]
+You don't say what to do with 1

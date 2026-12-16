@@ -1,7 +1,8 @@
 /* screen.c — the graphics modes (Step 8d): SETRES 320 / SETRES 640 (and
-   LORES / HIRES), SETHIRESCOLORS, SETDITHER. Not in UCBLogo. Code bank
-   BANK_TURTLES (14). The modes themselves are the HAL's (hal.h
-   gfx_set_mode; hal/hires.c). */
+   LORES / HIRES), SETHIRESCOLORS, SETDITHER (not in UCBLogo); and the
+   text window, as UCBLogo: CLEARTEXT/CT, CURSOR, SETCURSOR. Code bank
+   BANK_TURTLES (14). The modes and the window are the HAL's (hal.h
+   gfx_set_mode, con_cursor; hal/hires.c). */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank14.text" rodata = ".bank14.rodata"
 #endif
@@ -67,5 +68,40 @@ obj p_sethirescolors(void)
 obj p_setdither(void)
 {
     gfx_dither(arg_truth(0));
+    return NOVALUE;
+}
+
+/* ---- the text window ------------------------------------------------- */
+
+/* CLEARTEXT, CT: the text window blank, the cursor at its top left */
+obj p_cleartext(void)
+{
+    con_clear_text();
+    return NOVALUE;
+}
+
+/* CURSOR: [column row] in the text window, from its top left */
+obj p_cursor(void)
+{
+    uint8_t x, y;
+    con_cursor(&x, &y);
+    obj l = cons(mkfix(y), NIL);   /* fixnums: nothing for GC to lose */
+    PROTECT(l);
+    l = cons(mkfix(x), l);
+    UNPROTECT(1);
+    return l;
+}
+
+/* SETCURSOR [column row]: two whole numbers inside the window; anything
+   else is an error naming the list, as UCBLogo */
+obj p_setcursor(void)
+{
+    obj l = pargs[0];
+    if (!is_list(l) || l == NIL || cdr(l) == NIL || cdr(cdr(l)) != NIL)
+        err_bad_input(l);
+    obj x = car(l), y = car(cdr(l));
+    if (!IS_FIX(x) || !IS_FIX(y) || fixval(x) < 0 || fixval(y) < 0 ||
+        !con_set_cursor((uint16_t)fixval(x), (uint16_t)fixval(y)))
+        err_bad_input(l);
     return NOVALUE;
 }

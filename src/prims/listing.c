@@ -164,8 +164,9 @@ static obj sort_names(obj l)
 
 enum { C_PROCS, C_NAMES, C_PLISTS };
 
-/* the unburied words with a procedure, a value or a property list */
-static obj collect(uint8_t kind)
+/* the words with a procedure, a value or a property list: the unburied
+   ones, or with buried the buried ones */
+static obj collect(uint8_t kind, bool buried)
 {
     lbuild lb;
     lb_init(&lb);
@@ -174,7 +175,7 @@ static obj collect(uint8_t kind)
         for (obj c = word_bucket(i); c != NIL; c = cdr(c)) {
             obj w = car(c);
             uint8_t f = node_extra(w);
-            if ((f & (WF_CANON | WF_QUOTE | WF_COLON)) != WF_CANON || (f & WF_BURIED))
+            if ((f & (WF_CANON | WF_QUOTE | WF_COLON)) != WF_CANON || !(f & WF_BURIED) != !buried)
                 continue;   /* bindings belong to canonical words */
             obj b = node_c(w);
             if (b == NIL)
@@ -189,20 +190,21 @@ static obj collect(uint8_t kind)
     return sort_names(lb.head);
 }
 
-/* [procs names plists], leaving parts out (NIL) unless asked for */
-static obj contents(bool procs, bool names, bool plists)
+/* [procs names plists], leaving parts out (NIL) unless asked for; the
+   unburied, or the buried with buried */
+static obj contents(bool procs, bool names, bool plists, bool buried)
 {
-    obj r = cons(plists ? collect(C_PLISTS) : NIL, NIL);
+    obj r = cons(plists ? collect(C_PLISTS, buried) : NIL, NIL);
     PROTECT(r);
-    obj x = names ? collect(C_NAMES) : NIL;
+    obj x = names ? collect(C_NAMES, buried) : NIL;
     r = cons(x, r);
-    x = procs ? collect(C_PROCS) : NIL;
+    x = procs ? collect(C_PROCS, buried) : NIL;
     r = cons(x, r);
     UNPROTECT(1);
     return r;
 }
 
-obj p_procedures(void) { return car(contents(true, false, false)); }
+obj p_procedures(void) { return car(contents(true, false, false, false)); }
 
 /* the infix operators: primitives to UCBLogo (PRIMITIVES lists them,
    PRIMITIVEP "+ is TRUE), though here the parser turns them into SUM
@@ -239,15 +241,20 @@ obj p_primitives(void)
     UNPROTECT(1);
     return sort_names(lb.head);
 }
-obj p_contents(void) { return contents(true, true, true); }
+obj p_contents(void) { return contents(true, true, true, false); }
+
+/* BURIED: CONTENTS for the buried names (library procedures, and what
+   BURY named). A buried name is buried for all three kinds here, so it
+   shows in each part where it has something. */
+obj p_buried(void) { return contents(true, true, true, true); }
 
 /* NAMES is [[] [names]], PLISTS [[] [] [names]] (UCBLogo) */
 obj p_names(void)
 {
-    obj r = cons(collect(C_NAMES), NIL);
+    obj r = cons(collect(C_NAMES, false), NIL);
     return cons(NIL, r);
 }
-obj p_plists(void) { return contents(false, false, true); }
+obj p_plists(void) { return contents(false, false, true, false); }
 
 /* Split a contents-list input: a word or a list of words is procedures;
    a list of lists is [procs names plists], parts optional. */
@@ -484,11 +491,11 @@ static void printout(obj x, bool titles)
 
 obj p_po(void) { printout(pargs[0], false); return NOVALUE; }
 obj p_pot(void) { printout(pargs[0], true); return NOVALUE; }
-obj p_poall(void) { printout(contents(true, true, true), false); return NOVALUE; }
-obj p_pops(void) { printout(contents(true, false, false), false); return NOVALUE; }
-obj p_pons(void) { printout(contents(false, true, false), false); return NOVALUE; }
-obj p_popls(void) { printout(contents(false, false, true), false); return NOVALUE; }
-obj p_pots(void) { printout(contents(true, false, false), true); return NOVALUE; }
+obj p_poall(void) { printout(contents(true, true, true, false), false); return NOVALUE; }
+obj p_pops(void) { printout(contents(true, false, false, false), false); return NOVALUE; }
+obj p_pons(void) { printout(contents(false, true, false, false), false); return NOVALUE; }
+obj p_popls(void) { printout(contents(false, false, true, false), false); return NOVALUE; }
+obj p_pots(void) { printout(contents(true, false, false, false), true); return NOVALUE; }
 
 /* ---- erasing --------------------------------------------------------- */
 
@@ -543,10 +550,10 @@ static void erase(obj x)
 }
 
 obj p_erase(void) { erase(pargs[0]); return NOVALUE; }
-obj p_erall(void) { erase(contents(true, true, true)); return NOVALUE; }
-obj p_erps(void) { erase(contents(true, false, false)); return NOVALUE; }
-obj p_erns(void) { erase(contents(false, true, false)); return NOVALUE; }
-obj p_erpls(void) { erase(contents(false, false, true)); return NOVALUE; }
+obj p_erall(void) { erase(contents(true, true, true, false)); return NOVALUE; }
+obj p_erps(void) { erase(contents(true, false, false, false)); return NOVALUE; }
+obj p_erns(void) { erase(contents(false, true, false, false)); return NOVALUE; }
+obj p_erpls(void) { erase(contents(false, false, true, false)); return NOVALUE; }
 
 /* ERN / ERPL take a name or a list of names */
 static obj as_list(obj x)
@@ -633,7 +640,7 @@ obj p_save(void)
         err_rejump();   /* maps the outer handler's bank: not this one */
     }
     err_bank = mem_bank_get();
-    obj c = contents(true, true, true);
+    obj c = contents(true, true, true, false);
     PROTECT(c);
     con_output = h;
     printout(c, false);

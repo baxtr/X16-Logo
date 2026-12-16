@@ -66,6 +66,15 @@ bool con_interactive(void);       /* show prompts? */
 enum { SCREEN_TEXT, SCREEN_SPLIT, SCREEN_FULL };
 void    screen_set(uint8_t mode);
 uint8_t screen_get(void);
+/* The text window: the whole screen in SCREEN_TEXT, the strip under
+   the graphics otherwise (40x30 / 40x5; 80x60 / 80x10 in GFX_HIRES).
+   CLEARTEXT, CURSOR, SETCURSOR (prims/screen.c). Positions are column,
+   row from its top left. con_set_cursor does nothing and gives false
+   if (x, y) is outside the window. The host keeps the same cursor as
+   the X16 would (from what con_putc prints), so tests agree. */
+void con_clear_text(void);
+void con_cursor(uint8_t *x, uint8_t *y);
+bool con_set_cursor(uint16_t x, uint16_t y);
 
 /* ---- files ------------------------------------------------------------
  * Text files, up to HAL_FILES open at once, each reading or writing.

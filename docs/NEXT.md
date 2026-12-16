@@ -770,8 +770,16 @@ names"): room.
   - *Still open from the float note above:* __mulsf3, __addsf3,
     __divsf3, __fixsfsi (~1.5 KB together) and the 64-bit helpers
     stay; with nearly 4 KB of room now there's no pressure.
-- *Next:* the agreed cheap names (BURIED, CLEARTEXT/CT, CURSOR,
-  SETCURSOR).
+- **Done 2026-12-16: the cheap names** `BURIED`, `CLEARTEXT`/`CT`,
+  `CURSOR`, `SETCURSOR` (UCBLOGO.md "The text window and BURIED";
+  tests/textwin.lg). HAL: con_clear_text, con_cursor, con_set_cursor
+  (hal.h); the host keeps the X16's cursor model so tests agree. Found
+  on the way: con_resize left the text window's top row as it was in
+  FULLSCREEN (fixed). Cost: resident 40 bytes (C stack room 3,956);
+  bank 14 +594 (con_* inlined into the primitives; ~700 free), bank 12
+  ~160 free. Primitives 293 -> 298.
+- *Next:* the pen and graphics names, after 8c/8d (agreed order, item
+  3 below): pen modes and size, BG/PALETTE, TOWARDS, ARC.
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
 on Atari Logo (1983; checked in its Reference Manual, archive.org
@@ -861,9 +869,9 @@ Tim asked whether there is a line primitive independent of the turtle
 operators and `TO`, handled by the parser; the object system, only
 with `--enable-objects`; wxWidgets-only window/font/picture commands).
 About 120 real gaps (~70 features, many are aliases):
-- *Text screen:* `CLEARTEXT CT CURSOR SETCURSOR SETMARGINS SETTEXTCOLOR
-  SETTC STANDOUT`
-- *Workspace:* `BURIED BURYALL BURYNAME UNBURYALL UNBURYNAME NAMELIST
+- *Text screen:* `SETMARGINS SETTEXTCOLOR SETTC STANDOUT` (CLEARTEXT CT
+  CURSOR SETCURSOR done 2026-12-16)
+- *Workspace:* (BURIED done 2026-12-16) `BURYALL BURYNAME UNBURYALL UNBURYNAME NAMELIST
   PLLIST PON POPL SAVEL`
 - *Debugging:* `TRACE UNTRACE TRACED TRACEDP STEP UNSTEP STEPPED
   STEPPEDP PAUSE CO CONTINUE`

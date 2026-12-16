@@ -163,10 +163,36 @@ void con_resize(bool hires)
     con_more_rows = (uint8_t)(ROWS - 1);
     clear_rows(0, ROWS, ATTR_CLEAR);
     cx = cy = 0;
+    if (mode != SCREEN_TEXT)   /* FULLSCREEN too: its strip comes back */
+        top = (uint8_t)(ROWS - SPLIT_ROWS);
     if (mode == SCREEN_SPLIT)
         screen_set(SCREEN_SPLIT);   /* the strip at the new bottom */
     else if (mode == SCREEN_TEXT)
         recolor_rows(0, ROWS, ATTR_TEXT);
+}
+
+/* ---- the text window: rows top..ROWS-1 (hal.h) ------------------------ */
+
+void con_clear_text(void)
+{
+    clear_rows(top, ROWS, ATTR_TEXT);
+    cx = 0;
+    cy = top;
+}
+
+void con_cursor(uint8_t *x, uint8_t *y)
+{
+    *x = cx;
+    *y = (uint8_t)(cy - top);
+}
+
+bool con_set_cursor(uint16_t x, uint16_t y)
+{
+    if (x >= COLS || y >= (uint16_t)(ROWS - top))
+        return false;
+    cx = (uint8_t)x;
+    cy = (uint8_t)(top + y);
+    return true;
 }
 
 void con_init_x16(void)

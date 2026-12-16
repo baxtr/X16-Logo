@@ -148,10 +148,14 @@ void hal_shutdown(void)
 }
 
 /* ---- console --------------------------------------------------------- */
+static void cursor_step(char c);   /* the text window, below */
+static void text_resize(void);
 void con_putc(char c)
 {
-    if (!con_redirected(c) && con_more_pass(c))   /* not a file; MORE */
+    if (!con_redirected(c) && con_more_pass(c)) {   /* not a file; MORE */
         putchar(c);
+        cursor_step(c);
+    }
 }
 
 int con_getc(void)
@@ -437,6 +441,7 @@ void gfx_set_mode(uint8_t m)
     gfx_clear(0);
     con_more_cols = m == GFX_HIRES ? 80 : 40;   /* as the X16's text screen */
     con_more_rows = m == GFX_HIRES ? 59 : 29;
+    text_resize();
 }
 
 void gfx_hires_colors(const uint8_t c[4]) { hires_colors(c); }
@@ -485,10 +490,70 @@ uint32_t gfx_checksum(void)
     return ((uint32_t)s2 << 16) | s1;
 }
 
-/* ---- screen layout (recorded only) ---------------------------------- */
+/* ---- screen layout and the text window ------------------------------
+   Nothing is shown, but the cursor is kept as the X16's console keeps
+   it (x16/console.c), so CURSOR gives the same answers: the text
+   screen is 40x30 (80x60 in GFX_HIRES), the window its rows top..rows-1,
+   and SPLITSCREEN moves the cursor to the bottom row. */
 static uint8_t screen_mode = SCREEN_TEXT;
-void screen_set(uint8_t mode) { screen_mode = mode; }
+static uint8_t win_top, cur_x, cur_y;   /* cur_y counts from the screen's top */
+static uint8_t text_cols(void) { return gfx_m ? 80 : 40; }
+static uint8_t text_rows(void) { return gfx_m ? 60 : 30; }
+
+void screen_set(uint8_t mode)
+{
+    if (mode == SCREEN_TEXT)
+        win_top = 0;
+    else if (mode == SCREEN_SPLIT) {
+        win_top = (uint8_t)(text_rows() - (gfx_m ? 10 : 5));
+        cur_y = (uint8_t)(text_rows() - 1);
+    }
+    screen_mode = mode;
+}
 uint8_t screen_get(void) { return screen_mode; }
+
+/* a character printed on the screen: move the cursor as the X16 does */
+static void cursor_step(char c)
+{
+    if (c == '\r')
+        return;
+    if (c != '\n' && ++cur_x < text_cols())
+        return;
+    cur_x = 0;
+    if (cur_y + 1 < text_rows())
+        ++cur_y;   /* else the window scrolls */
+}
+
+/* the 640x480 mode starts or ends: as x16/console.c con_resize */
+static void text_resize(void)
+{
+    cur_x = cur_y = 0;
+    if (screen_mode != SCREEN_TEXT)
+        win_top = (uint8_t)(text_rows() - (gfx_m ? 10 : 5));
+    if (screen_mode == SCREEN_SPLIT)
+        screen_set(SCREEN_SPLIT);
+}
+
+void con_clear_text(void)
+{
+    cur_x = 0;
+    cur_y = win_top;
+}
+
+void con_cursor(uint8_t *x, uint8_t *y)
+{
+    *x = cur_x;
+    *y = (uint8_t)(cur_y - win_top);
+}
+
+bool con_set_cursor(uint16_t x, uint16_t y)
+{
+    if (x >= text_cols() || y >= (uint16_t)(text_rows() - win_top))
+        return false;
+    cur_x = (uint8_t)x;
+    cur_y = (uint8_t)(win_top + y);
+    return true;
+}
 
 /* ---- sprite ---------------------------------------------------------- */
 /* shapes, so GETSH reads back what PUTSH wrote */

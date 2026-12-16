@@ -1,0 +1,43 @@
+; CLEARTEXT/CT, CURSOR, SETCURSOR: the text window (the whole text
+; screen, or the strip under the graphics), as UCBLogo; and BURIED
+ct type "abc show cursor
+setcursor [5 2] show cursor
+setcursor [39 29] show cursor
+; past the right edge: the next row
+setcursor [38 3] type "abcd show cursor
+; anything outside the window, or not two whole numbers
+setcursor [5]
+setcursor "a
+setcursor []
+setcursor [-1 0]
+setcursor [40 0]
+setcursor [0 30]
+setcursor [1.5 2]
+setcursor [1 2 3]
+setcursor [[1] 2]
+cursor 1
+; the turtle splits the screen: the window is the bottom 5 rows
+fd 10 show cursor
+setcursor [0 5]
+setcursor [10 4] show cursor
+ct show cursor
+; 640x480: 80 columns, a 10-row strip
+hires show cursor
+setcursor [79 9] show cursor
+setcursor [80 0]
+ts show cursor
+lores ct show cursor
+; BURIED: CONTENTS for what is buried
+show buried
+to foo
+end
+make "v 1
+pprop "pl "a 1
+bury [foo v pl]
+show buried
+show contents
+unbury "v
+show buried
+show map [? * 2] [1 2]
+show first buried
+show buried 1

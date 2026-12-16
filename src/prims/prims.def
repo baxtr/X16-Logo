@@ -333,3 +333,10 @@ B14("hires", p_hires, 0, 0, 0)
 B14("lores", p_lores, 0, 0, 0)
 B14("sethirescolors", p_sethirescolors, 1, 1, 1)
 B14("setdither", p_setdither, 1, 1, 1)
+
+/* the text window (prims/screen.c, bank 14) and BURIED (listing.c) */
+B14("cleartext", p_cleartext, 0, 0, 0)
+B14("ct", p_cleartext, 0, 0, 0)
+B14("cursor", p_cursor, 0, 0, 0)
+B14("setcursor", p_setcursor, 1, 1, 1)
+WSP("buried", p_buried, 0, 0, 0)
