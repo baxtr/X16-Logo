@@ -81,14 +81,17 @@ candidates are everything around it.
 
 ## Useful, but more tied in
 
-**7. Sound helpers**
-- Background PSG queue (`sndirq.s`): plays queued notes from the 60 Hz
-  interrupt, chained in front of the KERNAL's handler, with a
-  bank-mapping stub.
+**7. Sound helpers and the 60 Hz dispatcher**
+- The dispatcher (`vsync.s`, Step 9c): one handler chained in front of
+  the KERNAL's, running background tasks on VSYNC from one code bank;
+  each task in its own file with a reset and a tick routine, and the
+  rules for tasks (cycle budget, registers, VERA save/restore) in its
+  header. Tasks so far: the PSG queue (`sndirq.s`) and mouse sampling
+  (`mouseirq.s`).
 - FM through the ROM's audio bank (`fm.s`), saving the zero-page
   registers the ROM would otherwise overwrite.
-- Coupling: tied to code bank 11 and fixed golden-RAM addresses; the
-  interrupt also samples the mouse, which would need splitting out.
+- Coupling: tied to code bank 11 and fixed golden-RAM addresses
+  (memmap.h); the task list is a few `jsr`s in `vs_tick`.
 
 **8. Full-screen text editor** (`edbuf.c`, `editor.c`, `edscreen.c`)
 - An 80×60 nano-style editor on a gap buffer, about 600 lines.

@@ -1,5 +1,6 @@
 /* sound.h — shared by the X16 sound files: sound.c (resident), sndbank.c
-   (code bank 11) and sndirq.s (the background queue's interrupt). */
+   (code bank 11), and the 60 Hz dispatcher (vsync.s) with its tasks
+   sndirq.s (the background queue) and mouseirq.s (the mouse). */
 #ifndef X16_SOUND_H
 #define X16_SOUND_H
 
@@ -14,14 +15,15 @@
 extern volatile uint8_t bgq_lo[16], bgq_hi[16], bgq_vol[16], bgq_tl[16], bgq_th[16];
 extern volatile uint8_t bgq_head, bgq_tail, bg_busy;
 extern volatile uint16_t bg_ticks;
-extern bool snd_irq_on;          /* sndirq.s is installed */
-void snd_irq_install(void);      /* code bank 11 */
-void snd_irq_remove(void);       /* resident */
+/* the 60 Hz dispatcher (vsync.s): installed by the first task's user */
+extern volatile uint8_t vs_on;   /* 1 while installed (golden RAM) */
+void vs_install(void);           /* code bank 11; once, later calls return */
+void vs_remove(void);            /* resident; at exit */
 
 void snd_all_off(void);          /* code bank 11 */
 
-/* the mouse, sampled by the same interrupt once mouse_start (sndbank.c)
-   has turned it on (golden RAM, sndirq.s): position in pixels, buttons
+/* the mouse, sampled by the dispatcher's mouse task once mouse_start
+   (sndbank.c) has turned it on (golden RAM, mouseirq.s): position in pixels, buttons
    held (bit 0 left, 1 right, 2 middle), and the last press: which
    button (1 left, 2 right, 3 middle; BUTTON clears it) and where */
 extern volatile uint8_t ms_on, ms_b, ms_click;

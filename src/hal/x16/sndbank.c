@@ -61,10 +61,7 @@ __attribute__((noinline)) void snd_all_off(void)
 
 bool snd_bg_add(uint16_t hz, uint16_t ticks)
 {
-    if (!snd_irq_on) {
-        snd_irq_install();
-        snd_irq_on = true;
-    }
+    vs_install();   /* the dispatcher plays the queue (once) */
     uint8_t t = bgq_tail;
     uint8_t next = (uint8_t)((t + 1) & BGQ_MASK);
     if (next == bgq_head)
@@ -80,16 +77,13 @@ bool snd_bg_add(uint16_t hz, uint16_t ticks)
 }
 
 /* The mouse's start (the first mouse primitive; mouse.c through
-   mouse_start in sound.c): the interrupt in (it samples the mouse), the
+   mouse_start in sound.c): the dispatcher in (it samples the mouse), the
    KERNAL's pointer shown for the screen (its size in 8-pixel text cells,
    40x30 or 80x60; it starts in the middle), and one sample now so the first look has
    one. noinline: reached through FARV (bank.h). */
 __attribute__((noinline)) void mouse_start_x16(void)
 {
-    if (!snd_irq_on) {
-        snd_irq_install();
-        snd_irq_on = true;
-    }
+    vs_install();   /* the dispatcher samples the mouse (once) */
     cx16_k_mouse_config(1, con_more_cols, (uint8_t)(con_more_rows + 1));   /* the text screen's cells */
     mouse_pos_t p;
     uint8_t b = cx16_k_mouse_get(&p) & 7;
@@ -102,7 +96,7 @@ __attribute__((noinline)) void mouse_start_x16(void)
     __asm__ volatile("cli");
 }
 
-bool snd_bg_busy(void) { return snd_irq_on && (bgq_head != bgq_tail || bg_busy); }
+bool snd_bg_busy(void) { return vs_on && (bgq_head != bgq_tail || bg_busy); }
 
 __attribute__((noinline)) void snd_quiet(void)   /* FARV: err_stopped */
 {

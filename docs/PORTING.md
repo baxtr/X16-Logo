@@ -74,7 +74,7 @@ test/profiling hooks).
   cartridge ROM. A port with the library built in (ROM, flash) can do
   the same inside its `hal_fopen`.
 - **`ZEROPAGE`**, golden RAM (`$0400-$07FF`, see `memmap.h`) and the
-  sound interrupt (`src/hal/x16/sndirq.s`) are X16 details.
+  60 Hz interrupt dispatcher (`src/hal/x16/vsync.s`, with its tasks `sndirq.s` and `mouseirq.s`) are X16 details.
 - **No recursion in C.** The 6502 hardware stack is 256 bytes, so the
   parser, reader, printer and `EQUALP` keep pending work on the
   evaluator stack. Keep new code non-recursive if the target is small.

@@ -20,6 +20,7 @@ void hal_init(void)
 {
     saved_bank = RAM_BANK;
     ms_on = 0;   /* golden RAM isn't cleared: the mouse is off until used */
+    vs_on = 0;   /* ... and the dispatcher isn't installed yet (vsync.s) */
 
     /* KERNAL screen mode $80: 320x240 @ 256-colour bitmap on layer 0
        (VRAM $00000) with a 40x30 text layer on top (layer 1). */

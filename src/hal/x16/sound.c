@@ -1,15 +1,14 @@
 /* sound.c — VERA PSG (X16), the resident part: exit and the test
  * checksum. Everything else is only called from code bank 11 (the sound
  * primitives) or through FARV, so it lives there (sndbank.c); the
- * background queue's interrupt is sndirq.s.
+ * background queue is a task of the 60 Hz dispatcher (vsync.s,
+ * sndirq.s).
  */
 #include <cx16.h>
 
 #include "core/bank.h"
 #include "hal/hal.h"
 #include "sound.h"
-
-bool snd_irq_on;   /* sndirq.s installed (by the first BGTONE) */
 
 #if defined(LOGO_TEST_FILE)
 uint16_t snd_sum1, snd_sum2;   /* snd_sum_regs (sndbank.c) */
@@ -30,7 +29,6 @@ __attribute__((noinline)) void snd_shutdown_x16(void)
         ms_on = 0;
         cx16_k_mouse_config(0, 0, 0);
     }
-    if (snd_irq_on)
-        snd_irq_remove();
+    vs_remove();   /* the dispatcher, if installed */
     FARV(BANK_SOUND, snd_all_off());
 }

@@ -2,7 +2,7 @@
  * primitives (src/prims/input.c).
  *
  * The mouse, for MOUSEPOS, BUTTONP, BUTTON, CLICKPOS: The KERNAL
- * moves its pointer (sprite 0) and our interrupt (sndirq.s mouse_tick)
+ * moves its pointer (sprite 0) and our 60 Hz dispatcher (vsync.s, task mouse_task in mouseirq.s)
  * copies the position, the buttons and the last press into golden RAM
  * 60 times a second; this reads them. HAL contract: hal.h mouse_get.
  */

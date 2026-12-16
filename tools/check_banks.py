@@ -31,7 +31,7 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            "hi_clear", "hi_read", "hi_span", "hi_scan", "hi_leaves", "hi_solid", "gfx_plot", "gfx_line",
            "gfx_set_mode", "gfx_hires_colors", "gfx_dither", "turtles_set", "turtles_who", "shape_arg", "shape_obj", "gfx_read_far", "fill_at", "mouse_start", "turtle_outline", "edit_fill", "edit_run", "edit_start", "edit_room", "edit_rewind", "edit_readline",
            "test_reports",   # the test build's end-of-run reports (main.c)
-           "bg_irq"}  # bg_irq: the sound interrupt stub (src/hal/x16/sndirq.s)
+           "vs_irq"}  # vs_irq: the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 

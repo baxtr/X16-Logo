@@ -47,6 +47,7 @@
 #define BANK_DEFINE 9   /* defining procedures (core/procdef.c) */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
+#define BANK_VSYNC 11   /* the 60 Hz dispatcher and its tasks (x16/vsync.s) */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
 #define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL */
 #define BANK_SETUP 13   /* start-up after the banks load (core/setup.c) */

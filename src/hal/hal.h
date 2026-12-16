@@ -243,7 +243,7 @@ void gfx_dither(bool on);
    take_click; cx, cy: where that press was (where the pointer started,
    before any). Presses are noticed between calls, however far apart.
    X16: the KERNAL's pointer (sprite 0, image at VRAM $13000), sampled
-   60 times a second by our interrupt (sndirq.s); code bank 15.
+   60 times a second by our interrupt (x16/vsync.s, mouseirq.s); code bank 15.
    Host: a mouse that doesn't move, from LOGO_MOUSE="x y buttons"
    (default the centre, as the X16's pointer starts; buttons also make
    one click there). */
