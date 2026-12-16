@@ -103,6 +103,11 @@ extern obj poly_pts;
 extern int16_t poly_ox, poly_oy;
 void  turtle_outline(uint16_t base, uint16_t n);
 uint8_t turtle_mode(void);
+extern uint8_t turtle_mode_now;         /* the edge mode (resident; motion.c reads it) */
+/* a line from pixel (x0, y0), on the screen, to (x1, y1) past an edge,
+   in colour c, wrapped or clipped (services/lines.c, bank 16; far.c) */
+enum { LINE_WRAPPED, LINE_CLIPPED };
+void turtle_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c, uint8_t how);
 
 /* sin and cos of a fix16 angle in degrees, as fix16 in [-1, 1]; exact
    at whole degrees */

@@ -6,7 +6,7 @@
 ; library (a directory, then the files; read by ../file.c). Code still
 ; runs from RAM exactly as when loaded from the SD card: this code
 ; copies the program into low RAM and the code banks into RAM banks
-; 1-15, then starts the program as BASIC's SYS would. The cartridge's
+; 1-16, then starts the program as BASIC's SYS would. The cartridge's
 ; copy of LOGO.PRG has hal_code_source = 'C' (make_cart.py), so it
 ; doesn't load LOGO.BNK from the SD card (x16/system.c).
 ;
@@ -100,7 +100,7 @@ no_irq:
         .section .copier,"ax",@progbits
 copier:
         jsr copy                ; LOGO.PRG
-        lda BNK_BANK            ; LOGO.BNK into RAM banks 1-15
+        lda BNK_BANK            ; LOGO.BNK into RAM banks 1-16
         sta SBANK
         lda BNK_SRC
         sta SRC

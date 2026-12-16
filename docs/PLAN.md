@@ -467,6 +467,22 @@ another language (see §11, Forth), and free of GC interactions.
         - [ ] Later, if the pause still shows in games: the sweep
           (now ~60% of a collection, fixed by heap size) spread over
           frames, a bank per frame (~8 ms each).
+      - [x] 9c: the 60 Hz dispatcher (x16/vsync.s; sound and mouse as
+        tasks), then turtles that move by themselves (Tim, 2026-12-16):
+        `SETSPEED n` (steps a second along the heading, negative
+        backwards; turning re-aims), `SETVELOCITY [x y]` (a course of
+        its own, for space games), `SPEED`, `VELOCITY`, and trails with
+        the pen down: `SETTRAIL "lines` (drawn by the Logo side between
+        instructions and in WAIT, Tim's idea) or `[dots n]` (timed by the
+        interrupt, a ring of 32). Model and table: services/motion.h;
+        the task: x16/motion.s (resident; host: motion_res.c). Motion
+        table in RAM bank 5 over the sprite images (copied to VRAM at
+        start-up). New code bank 16 (motion.c, and the engine's wrapped
+        and clipped lines moved there from bank 4, services/lines.c):
+        minimum RAM 256 → 264 KB. tests/motion.lg (host and emulator
+        agree, screen checksum included).
+      - [ ] 9d: WHEN handlers (collisions, keys, timers), then tiles
+        and the demo games.
 
 ## 9. Development environment
 

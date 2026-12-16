@@ -9,6 +9,7 @@
 #include "core/bank.h"
 #include "core/heap.h"
 #include "core/stack.h"
+#include "services/motion.h"
 
 #define ONE    65536L
 #define HALF   32768L
@@ -16,7 +17,8 @@
 /* the current turtle (turtles.c swaps others in); resident, as every
    variable of a banked file is */
 struct turtle_state turtle_cur = {0, 0, 0, true, true, 1, 0};
-static uint8_t mode = TURTLE_WRAP;
+uint8_t turtle_mode_now = TURTLE_WRAP;   /* resident: motion.c reads it */
+#define mode turtle_mode_now
 /* short names for the current turtle's fields, so the engine reads as
    it did with one turtle (none of these names is used otherwise here) */
 #define tx    turtle_cur.x
@@ -117,97 +119,86 @@ static bool on_screen(int16_t x, int16_t y)
     return x >= 0 && y >= 0 && x < scr_w && y < scr_h;
 }
 
-/* Line in pixels, wrapping around the screen edges: the same Bresenham
-   walk as gfx_line, with each pixel wrapped. */
-static __attribute__((noinline)) void wrapped_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
-{
-    int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
-    int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */
-    int8_t sx = x0 < x1 ? 1 : -1;
-    int8_t sy = y0 < y1 ? 1 : -1;
-    int16_t err = dx + dy;
-    int16_t cx = x0, cy = y0;   /* wrapped position (x0, y0 on screen) */
-    for (;;) {
-        gfx_plot(cx, cy, color);
-        if (x0 == x1 && y0 == y1)
-            break;
-        int16_t e2 = err * 2;
-        if (e2 >= dy) {
-            err += dy;
-            x0 += sx;
-            cx += sx;
-            if (cx == scr_w)
-                cx = 0;
-            else if (cx < 0)
-                cx = scr_w - 1;
-        }
-        if (e2 <= dx) {
-            err += dx;
-            y0 += sy;
-            cy += sy;
-            if (cy == scr_h)
-                cy = 0;
-            else if (cy < 0)
-                cy = scr_h - 1;
-        }
-    }
-}
-
-/* outcode for Cohen-Sutherland clipping */
-static uint8_t outcode(int16_t x, int16_t y)
-{
-    uint8_t c = 0;
-    if (x < 0) c |= 1;
-    else if (x >= scr_w) c |= 2;
-    if (y < 0) c |= 4;
-    else if (y >= scr_h) c |= 8;
-    return c;
-}
-
-/* a + (b - a) * (t - ta) / (tb - ta), the coordinate where a clipped
-   line crosses an edge */
-static __attribute__((noinline)) int16_t lerp(int16_t a, int16_t b, int16_t t, int16_t ta, int16_t tb)
-{
-    return a + (int16_t)((int32_t)(b - a) * (t - ta) / (tb - ta));
-}
-
-/* Line in pixels, clipped to the screen (WINDOW mode). */
-static __attribute__((noinline)) void clipped_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
-{
-    uint8_t c0 = outcode(x0, y0), c1 = outcode(x1, y1);
-    for (;;) {
-        if (!(c0 | c1)) {
-            gfx_line(x0, y0, x1, y1, color);
-            return;
-        }
-        if (c0 & c1)
-            return;   /* entirely off one side */
-        uint8_t c = c0 ? c0 : c1;
-        int16_t x, y;
-        if (c & 12) {
-            y = c & 8 ? scr_h - 1 : 0;
-            x = lerp(x0, x1, y, y0, y1);
-        } else {
-            x = c & 2 ? scr_w - 1 : 0;
-            y = lerp(y0, y1, x, x0, x1);
-        }
-        if (c == c0) {
-            x0 = x;
-            y0 = y;
-            c0 = outcode(x0, y0);
-        } else {
-            x1 = x;
-            y1 = y;
-            c1 = outcode(x1, y1);
-        }
-    }
-}
-
 /* UCBLogo starts in TEXTSCREEN; using the turtle shows the graphics */
 static void show_graphics(void)
 {
     if (screen_get() == SCREEN_TEXT)
         screen_set(SCREEN_SPLIT);
+}
+
+/* ---- moving turtles (Step 9; services/motion.h) --------------------- */
+
+#define MBIT ((uint32_t)1 << (turtle_num - 1))
+
+/* motion_pull, motion_push and motion_note keep a moving turtle in step
+   with the motion table: pull its position before tx, ty are used;
+   push it after the engine moved it (and start its trail there); note
+   its pen, colour and shown when they change. Each returns at once for
+   a turtle that isn't moving (unless forced: services/motion.c starts
+   one moving with turtle_motion_push(true), through far.c). */
+static __attribute__((noinline)) void motion_note(bool force);
+
+#define CUR ((uint8_t)(turtle_num - 1))
+
+/* fix16 and the table's fields are both 4 bytes, low first, and x, y
+   follow each other in both: one copy moves the pair */
+static __attribute__((noinline)) void motion_pull(void)
+{
+    if (!(motion_mask & MBIT))
+        return;
+    mt_xfer(CUR, MT_X0, 8, (uint8_t *)&turtle_cur.x, MT_READ);
+    if (!(mt_get(MT_FLAGS, CUR) & MF_MOVING))
+        motion_mask &= ~MBIT;   /* the task stopped it at an edge */
+}
+
+BANKED_ENTRY void turtle_motion_push_impl(bool force)
+{
+    if (!force && !(motion_mask & MBIT))
+        return;
+    uint8_t i = CUR;
+    mt_xfer(i, MT_X0, 8, (uint8_t *)&turtle_cur.x, MT_WRITE);
+    mt_xfer(i, MT_UXL, 5, 0, MT_ZERO);   /* no wrap, no line due */
+    int16_t l[2] = {(int16_t)(gfx_width() / 2 + ((turtle_cur.x + 32768) >> 16)),
+                    (int16_t)(gfx_height() / 2 - ((turtle_cur.y + 32768) >> 16))};
+    mt_xfer(i, MT_LXL, 4, (uint8_t *)l, MT_WRITE);   /* the trail starts here */
+    motion_note(true);
+}
+
+static __attribute__((noinline)) void motion_note(bool force)
+{
+    if (!force && !(motion_mask & MBIT))
+        return;
+    uint8_t i = CUR;
+    mt_set(MT_COLOR, i, color);
+    mt_flags(i, MF_SHOWN | MF_PEN,
+             (uint8_t)((shown ? MF_SHOWN : 0) | (pen ? MF_PEN : 0)));
+}
+
+#define motion_push turtle_motion_push_impl
+
+/* s along the heading, as x and y parts (fix16) */
+BANKED_ENTRY void turtle_aim_impl(fix16 s, fix16 *vx, fix16 *vy)
+{
+    *vx = fix16_mul(s, fix16_sin(th));
+    *vy = fix16_mul(s, fix16_cos(th));
+}
+
+/* The heading changed: a turtle moving by SETSPEED turns its motion
+   too (one moving by SETVELOCITY keeps its course). The trail so far is
+   drawn first, so its line ends where the turn is. */
+static __attribute__((noinline)) void motion_aim(void)
+{
+    if (!(motion_mask & MBIT))
+        return;
+    uint8_t i = (uint8_t)(turtle_num - 1);
+    if (!(mt_get(MT_FLAGS, i) & MF_FOLLOW))
+        return;
+    motion_drain();
+    fix16 s;
+    mt_xfer(i, MT_SPD0, 4, (uint8_t *)&s, MT_READ);
+    fix16 vx, vy;
+    turtle_aim_impl(s, &vx, &vy);
+    motion_set(i, vx, vy, true);
 }
 
 /* the current turtle's sprite: its place and image. The turtle has
@@ -218,6 +209,7 @@ static void place_sprite(void)
 {
     if (!shown)
         return;
+    motion_pull();
     /* th is in [0, 360), so k is 0..36, and 36 is 0 again (a compare,
        not %, which would bring in a resident division helper) */
     uint8_t k = (uint8_t)((th + FIX16(5)) / FIX16(10));
@@ -289,10 +281,12 @@ static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
         return false;
 
     if (pen) {
+        /* a line on the screen is the HAL's; one past an edge is drawn
+           wrapped or clipped by services/lines.c (bank 16) */
         if (mode == TURTLE_WRAP && !on)
-            wrapped_line(x0, y0, x1, y1);
+            turtle_line(x0, y0, x1, y1, color, LINE_WRAPPED);
         else if (mode == TURTLE_WINDOW)
-            clipped_line(x0, y0, x1, y1);
+            turtle_line(x0, y0, x1, y1, color, LINE_CLIPPED);
         else
             gfx_line(x0, y0, x1, y1, color);
     }
@@ -307,6 +301,7 @@ static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
     }
     tx = nx;
     ty = ny;
+    motion_push(false);
     place_sprite();
     return true;
 }
@@ -338,17 +333,21 @@ void turtle_clearscreen(void)
     if (turtle_each_i == 0)
         turtle_clean();
     tx = ty = th = 0;
+    motion_push(false);
+    motion_aim();
     place_sprite();
 }
 
 bool turtle_home(void)
 {
     th = 0;
+    motion_aim();
     return move_to(0, 0);
 }
 
 bool turtle_forward(fix16 dist)
 {
+    motion_pull();
     return move_to(tx + fix16_mul(dist, fix16_sin(th)), ty + fix16_mul(dist, fix16_cos(th)));
 }
 
@@ -357,27 +356,47 @@ bool turtle_setxy(fix16 x, fix16 y) { return move_to(x, y); }
 void turtle_right(fix16 deg)
 {
     th = norm360(th + norm360(deg));
+    motion_aim();
     place_sprite();
 }
 
 void turtle_setheading(fix16 deg)
 {
     th = norm360(deg);
+    motion_aim();
     place_sprite();
 }
 
-fix16 turtle_x(void) { return tx; }
-fix16 turtle_y(void) { return ty; }
+fix16 turtle_x(void)
+{
+    motion_pull();
+    return tx;
+}
+
+fix16 turtle_y(void)
+{
+    motion_pull();
+    return ty;
+}
 fix16 turtle_heading(void) { return th; }
 
-void turtle_pen(bool down) { pen = down; }
+void turtle_pen(bool down)
+{
+    pen = down;
+    motion_note(false);
+}
 bool turtle_pendown(void) { return pen; }
-void turtle_setcolor(uint8_t c) { color = c; }
+void turtle_setcolor(uint8_t c)
+{
+    color = c;
+    motion_note(false);
+}
 uint8_t turtle_color(void) { return color; }
 
 void turtle_show(bool s)
 {
     shown = s;
+    motion_note(false);
     if (s)
         place_sprite();
     else
@@ -385,35 +404,27 @@ void turtle_show(bool s)
 }
 
 bool turtle_shown(void) { return shown; }
-bool turtle_on_screen(void) { return on_screen(px(tx), py(ty)); }
+bool turtle_on_screen(void)
+{
+    motion_pull();
+    return on_screen(px(tx), py(ty));
+}
 
 /* the turtle's pixel and pen colour (FILL, LABEL: prims/fill.c, through
    far.c); false if the pixel is off the screen */
-/* FILLED's outline: lines in the pen colour through the n points on the
-   evaluator stack from base (x, y fixnums), back to the first, clipped
-   (the points may be off the screen). Here because the line drawing is
-   in this bank. */
-BANKED_ENTRY void turtle_outline_impl(uint16_t base, uint16_t n)
-{
-    show_graphics();
-    int16_t x0 = (int16_t)fixval(sget(base)), y0 = (int16_t)fixval(sget(base + 1));
-    for (uint16_t i = 1; i <= n; ++i) {
-        uint16_t k = i < n ? base + 2 * i : base;   /* then back to the start */
-        int16_t x1 = (int16_t)fixval(sget(k)), y1 = (int16_t)fixval(sget(k + 1));
-        clipped_line(x0, y0, x1, y1);
-        x0 = x1;
-        y0 = y1;
-    }
-}
-
 BANKED_ENTRY bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pc)
 {
+    motion_pull();
     *x = px(tx);
     *y = py(ty);
     *pc = color;
     return on_screen(*x, *y);
 }
-void turtle_setmode(uint8_t m) { mode = m; }
+void turtle_setmode(uint8_t m)
+{
+    mode = m;
+    motion_screen();
+}
 
 /* SETRES: the screen's size changed (gfx_set_mode); from any bank
    through turtle_resize (far.c) */
@@ -421,5 +432,6 @@ BANKED_ENTRY void turtle_resize_impl(void)
 {
     scr_w = (int16_t)gfx_width();
     scr_h = (int16_t)gfx_height();
+    motion_screen();
 }
 uint8_t turtle_mode(void) { return mode; }

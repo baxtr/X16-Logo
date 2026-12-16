@@ -45,6 +45,7 @@
 #include "core/word.h"
 #include "prims/prims.h"
 #include "services/turtle.h"
+#include "services/motion.h"
 
 /* The evaluator is resident and hot, so it uses the fast accessors that
    don't restore the RAM bank. Every public entry point below saves the
@@ -753,6 +754,8 @@ static void machine(void)
         case K_SEQ_RUN: {
             if (!--stop_count)
                 stop_check();
+            if (mt_any)   /* moving turtles left trails to draw (motion.h) */
+                motion_drain();
             /* [rem][k]: k is popped; update rem in place and, if there is
                more to do, re-push k (its entry above sp is unchanged) */
             obj rem = sget(sp - 1);

@@ -28,6 +28,8 @@
 #define WSP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_WORKSPACE},
 /* TRT: a turtle primitive run once per told turtle (far.c turtle_each) */
 #define TRT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLE_EACH},
+/* MOT: a per-turtle primitive in BANK_MOTION (services/motion.c) */
+#define MOT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_MOTION_EACH},
 #define B14(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLES},   /* tell.c */
 #define INP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_INPUT},     /* input.c */
 

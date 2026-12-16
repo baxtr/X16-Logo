@@ -9,6 +9,8 @@
    $0460-$046A  registers saved around ROM audio calls (fm.s)
    $0470-$047B  the mouse as the dispatcher last saw it (mouseirq.s)
    $047C        vs_on: the dispatcher is installed (vsync.s)
+   $047D-$048C  turtle motion: flags and the task's temporaries
+                (x16/motion.s; services/motion.h)
    $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
                 buffers (prims.h), moved here from resident RAM
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;
@@ -22,13 +24,13 @@
 #define PBUF         0x0700
 
 /* bank 0: KERNAL */
-#define CODE_BANK0     1    /* code banks 1-15 (see bank.h), from LOGO.BNK */
-#define CODE_BANKS_MAX 15
-#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 16 */
+#define CODE_BANK0     1    /* code banks 1-16 (see bank.h), from LOGO.BNK */
+#define CODE_BANKS_MAX 16   /* 16 since Step 9 (turtle motion): +8 KB */
+#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 17 */
 #define STACK_BANKS    8    /* evaluator stack: up to 32512 entries      */
-#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 24 */
+#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 25 */
 #define HEAP_BANKS_MAX 32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
 #define HEAP_BANKS_MIN 8
-#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 32 = 256 KB */
+#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 33 = 264 KB (every X16 has 512 KB) */
 
 #endif

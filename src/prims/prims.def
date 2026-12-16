@@ -5,9 +5,10 @@
      names.h  the layout of the names in bank BANK_NAMES (offsets),
      names.c  the names themselves, in bank BANK_NAMES.
    The macros (table.c) are MATH PRIM CTRL TURT TRT DAT2 LOOP REPL CTL9
-   FLT SND G2 B10 WSP B14 INP, all (name, function or CTL_*, default, min,
+   FLT SND G2 B10 WSP B14 INP MOT, all (name, function or CTL_*, default, min,
    max). TRT is a turtle primitive run once per told turtle (TELL);
-   TURT one that acts once whoever is told (CLEAN, WRAP, the screens).
+   TURT one that acts once whoever is told (CLEAN, WRAP, the screens);
+   MOT a per-turtle one whose function is in BANK_MOTION (motion.c).
 
    Rules: ONE ENTRY PER LINE (names.h names each one after its line
    number, __LINE__), and the first twelve stay in the order of the
@@ -245,6 +246,12 @@ TRT("shownp", p_shownp, 0, 0, 0)
 TRT("shown?", p_shownp, 0, 0, 0)
 TRT("setsh", p_setsh, 1, 1, 1)   /* shapes (8c), as Atari Logo */
 TRT("shape", p_shape, 0, 0, 0)
+MOT("setspeed", p_setspeed, 1, 1, 1)   /* turtles that move by themselves (Step 9) */
+MOT("setsp", p_setspeed, 1, 1, 1)
+MOT("speed", p_speed, 0, 0, 0)
+MOT("setvelocity", p_setvelocity, 1, 1, 1)
+MOT("velocity", p_velocity, 0, 0, 0)
+MOT("settrail", p_settrail, 1, 1, 1)
 TURT("wrap", p_wrap, 0, 0, 0)
 TURT("window", p_window, 0, 0, 0)
 TRT("fence", p_fence, 0, 0, 0)   /* each told turtle must be on screen */

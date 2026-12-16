@@ -36,8 +36,8 @@ test/profiling hooks).
    (`MEM_WINDOW`, `mem_bank_set/get`, `mem_bank_count`). On a machine
    with flat memory, allocate `banks × 8 KB` and point the window at
    the selected bank, as `src/hal/host/hal_host.c` does. At least
-   `MIN_BANKS` (`src/core/memmap.h`) are needed; with 56 or more the
-   heap is full size (32,768 nodes). Banks 1–15 hold code only on the
+   `MIN_BANKS` (`src/core/memmap.h`) are needed; with 57 or more the
+   heap is full size (32,768 nodes). Banks 1–16 hold code only on the
    X16; a port can leave them unused (`hal_load_code` returns true).
 3. **A 60 Hz tick** for `hal_wait_ticks` (`WAIT`, `TONE`), and a way to
    notice the user's interrupt key (`hal_stop_key`).

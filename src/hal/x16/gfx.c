@@ -290,6 +290,17 @@ void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
     VERA.data0 = (1 << 6) | (1 << 4);      /* 16x16, palette offset 0 */
 }
 
+void spr_move(uint8_t n, int16_t x, int16_t y)
+{
+    uint16_t sx = (uint16_t)(x - 8) & 0x3FF;
+    uint16_t sy = (uint16_t)(y - 8) & 0x3FF;
+    vera_addr0(VRAM_SPRATTR + (uint16_t)n * 8 + 2, VERA_INC_1);
+    VERA.data0 = (uint8_t)sx;
+    VERA.data0 = (uint8_t)(sx >> 8);
+    VERA.data0 = (uint8_t)sy;
+    VERA.data0 = (uint8_t)(sy >> 8);
+}
+
 /* every turtle sprite hidden */
 static void spr_hide_all(void)
 {

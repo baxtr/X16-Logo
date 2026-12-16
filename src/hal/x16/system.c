@@ -5,6 +5,8 @@
 #include "sound.h"
 #include "hal/hal.h"
 #include "vera.h"
+#include "core/bank.h"
+#include "services/motion.h"
 
 void spr_init_x16(void);    /* gfx.c */
 void spr_shutdown_x16(void);
@@ -21,6 +23,16 @@ void hal_init(void)
     saved_bank = RAM_BANK;
     ms_on = 0;   /* golden RAM isn't cleared: the mouse is off until used */
     vs_on = 0;   /* ... and the dispatcher isn't installed yet (vsync.s) */
+    mt_on = 0;   /* ... and no turtle moves yet (motion.s) */
+    mt_any = 0;
+    mt_inwait = 0;
+#if defined(LOGO_TEST_FILE) && !defined(LOGO_MOTION_LIVE)
+    mt_waitonly = 1;   /* tests: turtles move only during WAIT (a
+                          LOGO_MOTION_LIVE test build moves them always,
+                          to watch real-time motion: tmp/ demos) */
+#else
+    mt_waitonly = 0;
+#endif
 
     /* KERNAL screen mode $80: 320x240 @ 256-colour bitmap on layer 0
        (VRAM $00000) with a 40x30 text layer on top (layer 1). */
@@ -47,11 +59,30 @@ void hal_shutdown(void)
 }
 
 /* ---- timing ---------------------------------------------------------- */
+/* One frame of waiting (WAIT, and the console waiting for a key): the
+   next VSYNC, then the trails moving turtles left meanwhile, so they
+   keep being drawn while nothing else runs (services/motion.h; between
+   instructions eval.c draws them). */
+void x16_frame(void)
+{
+    waitvsync();
+#if !defined(LOGO_SELFTEST)   /* (the hardware self-test has no evaluator) */
+    if (mt_any)
+        motion_drain();
+#endif
+}
+
 void hal_wait_ticks(uint16_t ticks)
 {
+    mt_inwait = 1;   /* the test build moves turtles only now (motion.h) */
     while (ticks--)
-        waitvsync();
+        x16_frame();
+    mt_inwait = 0;
 }
+
+/* turtle motion's start (services/motion.c): the dispatcher in, which
+   runs the motion task (x16/motion.s) */
+__attribute__((noinline)) void motion_irq_start(void) { FARV(BANK_VSYNC, vs_install()); }
 
 /* ---- banked RAM ------------------------------------------------------ */
 uint16_t mem_bank_count(void) { return get_numbanks(); }

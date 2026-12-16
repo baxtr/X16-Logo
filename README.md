@@ -45,6 +45,16 @@ command splits it (graphics above, five text lines below).
   10]` runs a list for other turtles; `EACH [SETH 90 * WHO]` runs it for
   each told turtle in turn. Each turtle has its own position, heading,
   pen, colour and shape.
+- **Turtles that move by themselves:** `SETSPEED n` (or `SETSP`) moves
+  the told turtles `n` steps a second along their heading until told
+  otherwise (negative: backwards; turning turns the motion too).
+  `SETVELOCITY [x y]` moves them `x` steps a second to the right and `y`
+  up whatever their heading, as a spaceship drifts while it turns.
+  `SPEED` and `VELOCITY` report; `SETSPEED 0` stops. They move 60 times
+  a second while the program does other things; with the pen down they
+  leave a trail: a line (`SETTRAIL "lines`, the default) or a dot every
+  `n` frames (`SETTRAIL [dots 6]`), whose spacing shows the speed.
+  `WRAP`, `FENCE` (a moving turtle stops at the edge) and `WINDOW` apply.
 - **Shapes:** `SETSH "triangle` gives the classic Logo triangle, `SETSH
   1`–`32` a shape made with `PUTSH n rows` from 16 rows of 16 colours;
   `SHAPE` and `GETSH n` read them back. `ATARI.SHAPE` converts Atari

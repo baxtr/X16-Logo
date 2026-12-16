@@ -17,6 +17,8 @@
 
 #include "hal/hal.h"
 #include "hal/hires.h"
+#include "core/bank.h"
+#include "services/motion.h"
 
 static uint8_t *banks;
 static uint16_t bank_count = 256;
@@ -330,9 +332,15 @@ void fm_stop(void)
 static void snd_bg_tick(void);
 void hal_wait_ticks(uint16_t ticks)
 {
-    while (ticks--)
+    while (ticks--) {
         snd_bg_tick();
+        motion_tick();   /* the X16's interrupt moves turtles each frame */
+        if (mt_any)
+            motion_drain();
+    }
 }
+
+void motion_irq_start(void) {}   /* the host moves turtles in WAIT */
 
 /* ---- banked RAM ------------------------------------------------------ */
 uint16_t mem_bank_count(void) { return bank_count; }
@@ -561,6 +569,14 @@ static uint8_t shapes[SPR_SHAPES][16][16];
 void spr_load_images(uint8_t bank) { (void)bank; }
 void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px) { memcpy(shapes[s - 1][r], px, 16); }
 void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px) { memcpy(px, shapes[s - 1][r], 16); }
+void spr_move(uint8_t n, int16_t x, int16_t y)
+{
+    if (n >= 1 && n <= SPR_TURTLES) {
+        spr[n].x = x;
+        spr[n].y = y;
+    }
+}
+
 void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 {
     (void)k;

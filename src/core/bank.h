@@ -56,13 +56,22 @@
 #define BANK_HIRES 15   /* the 640x480 mode (hal/hires.c, x16/screen.c); */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
 #define BANK_FILES 15   /* the X16 file HAL and the cartridge library (x16/file.c) */
-#define CODE_BANKS 15   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_MOTION 16  /* Step 9: turtles that move by themselves (services/motion.c) */
+#define BANK_LINES 16   /* the turtle's clipped and wrapped lines, FILLED's outline,
+                           motion trails (services/lines.c) */
+#define CODE_BANKS 16   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table
    only the control primitives (CTRL) have it, and the evaluator runs
    those itself, never through prim_call. */
 #define BANK_TURTLE_EACH 0
+/* Not a bank either: a per-turtle primitive whose function is in
+   BANK_MOTION (MOT in prims.def; services/motion.c). The table's bank
+   field has 4 bits; bank 5 holds data (the sprite images, then the
+   motion table), never a primitive's function, so 5 is free to mean
+   this. */
+#define BANK_MOTION_EACH BANK_SPRITES
 
 /* BSTR("text"): a string constant in the calling file's code bank.
    String literals land in resident .rodata whatever the file's section

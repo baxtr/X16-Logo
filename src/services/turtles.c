@@ -17,6 +17,7 @@
 
 #include "core/bank.h"
 #include "services/turtle.h"
+#include "services/motion.h"
 
 /* turtle n's state while it isn't current: slots[n - 1] */
 static struct turtle_state slots[TURTLES] BANK14_DATA;
@@ -75,6 +76,7 @@ void turtles_tell(const uint8_t *n, uint8_t count, bool is_list, bool show)
    size), its sprite moved there; pens and shapes stay */
 void turtles_home_all(void)
 {
+    motion_stop_all();   /* the screen changes size under moving turtles */
     int16_t cx = (int16_t)(gfx_width() / 2), cy = (int16_t)(gfx_height() / 2);
     for (uint8_t n = 1; n <= TURTLES; ++n) {
         struct turtle_state *t = n == turtle_num ? &turtle_cur : &slots[n - 1];

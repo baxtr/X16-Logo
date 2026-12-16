@@ -427,3 +427,29 @@ number of inputs, replacing a primitive, ERASE, COPYDEF, or a new
 procedure named with `?` or `#` (template slots). Our TO also redefines
 an existing procedure, as before; UCBLogo's TO refuses ("f is already
 defined").
+
+### Turtles that move by themselves (Step 9, 2026-12-16)
+
+Extras (UCBLogo has no moving turtles; Atari Logo's `SETSP` inspired
+them, with units and details of our own, chosen with Tim):
+
+- `SETSPEED n` / `SETSP n`: `n` turtle steps a second along the heading,
+  negative backwards; turning (RT, LT, SETH, HOME, CS) turns the motion.
+  `SPEED` outputs `n`, or after `SETVELOCITY` the velocity's length; 0
+  when not moving. (Atari's documented range is 0-199 with no stated
+  unit; ours is steps a second, up to 7,620.)
+- `SETVELOCITY [x y]`: steps a second right and up, whatever the
+  heading (turning only turns the picture). `VELOCITY` outputs `[x y]`.
+- `SETTRAIL "lines` or `SETTRAIL [dots n]`: what a moving turtle with
+  its pen down leaves. Lines are drawn between the program's
+  instructions and during WAIT, from where the trail was last drawn;
+  dots are timed by the interrupt, one every `n` frames, so their
+  spacing shows the speed (up to 32 wait to be drawn; more are dropped
+  while the program is busy, leaving a gap).
+- Edges: WRAP moves a moving turtle across (its trail line goes on
+  across the edge), FENCE stops it where it was (SPEED becomes 0), WINDOW
+  lets it go to the coordinate limit (±8191) and stops it there.
+- Positions move in the 60 Hz interrupt (x16/motion.s), exactly as
+  fix16 turtle positions; POS and XCOR report where a turtle is now.
+  SETRES stops every turtle. In the test builds (and on the host)
+  turtles move only during WAIT, so tests don't depend on timing.

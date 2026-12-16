@@ -17,6 +17,7 @@
 #define B10(n, f, d, lo, hi)  PN_ITEM(n)
 #define WSP(n, f, d, lo, hi)  PN_ITEM(n)
 #define TRT(n, f, d, lo, hi)  PN_ITEM(n)
+#define MOT(n, f, d, lo, hi)  PN_ITEM(n)
 #define B14(n, f, d, lo, hi)  PN_ITEM(n)
 #define INP(n, f, d, lo, hi)  PN_ITEM(n)
 #else
@@ -35,6 +36,7 @@
 #undef B10
 #undef WSP
 #undef TRT
+#undef MOT
 #undef B14
 #undef INP
 #endif

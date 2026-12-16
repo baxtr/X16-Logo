@@ -42,6 +42,8 @@ SECTIONS {
         .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.* .bank14.data .bank14.data.*) }
         /* and bank 15: the file HAL's state (x16/file.c) */
         .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.* .bank15.data .bank15.data.*) }
+        /* bank 16 (Step 9): turtle motion and lines */
+        .bank16 { *(.bank16.text .bank16.text.* .bank16.rodata .bank16.rodata.* .bank16.data .bank16.data.*) }
     } >bankwin
 }
 
@@ -59,6 +61,7 @@ ASSERT(SIZEOF(.bank12) <= 0x1ffc, "code bank 12 is full")
 ASSERT(SIZEOF(.bank13) <= 0x1ffc, "code bank 13 is full")
 ASSERT(SIZEOF(.bank14) <= 0x1ffc, "code bank 14 is full")
 ASSERT(SIZEOF(.bank15) <= 0x1ffc, "code bank 15 is full")
+ASSERT(SIZEOF(.bank16) <= 0x1ffc, "code bank 16 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;

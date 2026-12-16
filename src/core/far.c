@@ -14,6 +14,7 @@
 #include "core/repl.h"
 #include "prims/prims.h"
 #include "services/turtle.h"
+#include "services/motion.h"
 #include "services/editor.h"
 
 obj  treeify_list_impl(obj list);
@@ -77,6 +78,40 @@ __attribute__((noinline)) obj shape_obj(uint8_t s) { return FAR(BANK_TURTLES, sh
 
 void turtle_resize_impl(void);
 __attribute__((noinline)) void turtle_resize(void) { FARV(BANK_TURTLE, turtle_resize_impl()); }
+
+/* turtles that move by themselves (services/motion.h) */
+void motion_set_impl(uint8_t i, fix16 vx, fix16 vy, bool follow);
+__attribute__((noinline)) void motion_set(uint8_t i, fix16 vx, fix16 vy, bool follow)
+{
+    FARV(BANK_MOTION, motion_set_impl(i, vx, vy, follow));
+}
+void motion_screen_impl(void);
+__attribute__((noinline)) void motion_screen(void) { FARV(BANK_MOTION, motion_screen_impl()); }
+void motion_stop_all_impl(void);
+__attribute__((noinline)) void motion_stop_all(void) { FARV(BANK_MOTION, motion_stop_all_impl()); }
+void motion_drain_impl(void);
+__attribute__((noinline)) void motion_drain(void) { FARV(BANK_MOTION, motion_drain_impl()); }
+void turtle_aim_impl(fix16 s, fix16 *vx, fix16 *vy);
+__attribute__((noinline)) void turtle_aim(fix16 s, fix16 *vx, fix16 *vy)
+{
+    FARV(BANK_TURTLE, turtle_aim_impl(s, vx, vy));
+}
+void turtle_trail_impl(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);
+__attribute__((noinline)) void turtle_trail(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c)
+{
+    FARV(BANK_LINES, turtle_trail_impl(x0, y0, x1, y1, c));
+}
+void turtle_motion_push_impl(bool force);
+__attribute__((noinline)) void turtle_motion_push(bool force)
+{
+    FARV(BANK_TURTLE, turtle_motion_push_impl(force));
+}
+void turtle_line_impl(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c, uint8_t how);
+__attribute__((noinline)) void turtle_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c,
+                                           uint8_t how)
+{
+    FARV(BANK_LINES, turtle_line_impl(x0, y0, x1, y1, c, how));
+}
 
 void turtle_select_impl(uint8_t n);
 __attribute__((noinline)) void turtle_select(uint8_t n) { FARV(BANK_TURTLES, turtle_select_impl(n)); }
@@ -165,7 +200,7 @@ void turtle_outline_impl(uint16_t base, uint16_t n);
 __attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)
 {
     turtle_first();
-    FARV(BANK_TURTLE, turtle_outline_impl(base, n));
+    FARV(BANK_LINES, turtle_outline_impl(base, n));
 }
 
 bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen);
@@ -207,14 +242,15 @@ __attribute__((noinline)) obj template_setup(bool is_apply)
 /* A per-turtle primitive (TRT in prims.def): run it for each told
    turtle in turn, each made current first. A command runs for all; an
    operation gives the first turtle's value (and stops there). */
-static __attribute__((noinline)) obj turtle_each(const struct prim *p)
+static __attribute__((noinline)) obj turtle_each(const struct prim *p, uint8_t bank)
 {
+    (void)bank;   /* the host's FAR ignores banks */
     obj r = NOVALUE;
     for (turtle_each_i = 0; turtle_each_i < told_n; ++turtle_each_i) {
         uint8_t n = told[turtle_each_i];
         if (n != turtle_num)
             turtle_select(n);
-        r = FAR(BANK_TURTLE, p->fn());
+        r = FAR(bank, p->fn());
         if (r != NOVALUE)
             break;
     }
@@ -226,6 +262,8 @@ __attribute__((noinline)) obj prim_call(const struct prim *p)
 {
     PROF(prim);
     if (p->bank == BANK_TURTLE_EACH)
-        return turtle_each(p);
+        return turtle_each(p, BANK_TURTLE);
+    if (p->bank == BANK_MOTION_EACH)
+        return turtle_each(p, BANK_MOTION);
     return FAR(p->bank, p->fn());
 }

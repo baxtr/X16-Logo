@@ -284,6 +284,10 @@ uint32_t gfx_checksum(void);
 #define SPR_IMG_SHAPE    64
 #define SPR_SHAPES       32   /* PUTSH shapes 1..32, 16x16, 8 bpp */
 void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible);
+/* sprite n's centre to pixel (x, y), image and visibility as they are
+   (the motion task: services/motion.h; on the X16 x16/motion.s writes
+   the same registers itself) */
+void spr_move(uint8_t n, int16_t x, int16_t y);
 /* Copy the turtle's 36 images then the triangle's 18 (4 bpp, 128 bytes
    each; tools/make_sprites.py) from a banked-RAM data bank into VRAM
    and use them from then on. Restores the RAM bank. (Shapes are made

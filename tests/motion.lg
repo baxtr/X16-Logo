@@ -1,0 +1,126 @@
+; turtles that move by themselves (Step 9): SETSPEED, SPEED, SETVELOCITY,
+; VELOCITY, SETTRAIL. Turtles move only during WAIT in the test builds
+; (and on the host), one step of the motion task per frame.
+cs pu
+; along the heading; turning re-aims it
+setspeed 60
+wait 60
+print pos
+rt 90
+wait 30
+print pos
+print velocity
+print speed
+; negative: backwards, still facing the same way
+setspeed -30
+wait 60
+print pos
+print heading
+; fractions
+setspeed 7.5
+wait 8
+print pos
+; a velocity of its own: turning doesn't change the course
+setvelocity [30 -60]
+rt 45
+wait 60
+print pos
+print velocity
+print speed
+print heading
+; stopping
+setvelocity [0 0]
+wait 10
+print pos
+print speed
+print velocity
+; moving it by hand while it moves: the move counts, motion goes on
+home setspeed 60
+wait 30
+fd 10
+wait 30
+print pos
+setpos [0 0]
+wait 15
+print pos
+setspeed 0
+; WRAP: across the right edge to the left side (the screen is 320 wide)
+cs pu wrap
+setxy 150 0 seth 90
+setspeed 600
+wait 6
+print pos
+setspeed 0
+; FENCE: it stops at the edge, and stays stopped
+cs pu fence
+setxy 150 0 seth 90
+setspeed 600
+wait 10
+print pos
+print speed
+wait 10
+print pos
+wrap
+; WINDOW: it goes on past the edge
+cs pu window
+setxy 150 0 seth 90
+setspeed 600
+wait 6
+print pos
+setspeed 0
+wrap
+; several turtles at once
+cs pu
+tell [1 2 3]
+each [seth 120 * who]
+setspeed 60
+wait 30
+print ask 1 [pos]
+print ask 2 [pos]
+print ask 3 [pos]
+print speed
+tell 2 setspeed 0
+tell [1 3]
+wait 30
+print ask 1 [pos]
+print ask 2 [pos]
+print ask 3 [pos]
+tell [1 2 3] setspeed 0
+ask [2 3] [ht]
+tell 1
+; trails: a line, across WRAP's edge too, in the pen's colour
+cs pd setpc 2
+seth 45
+setspeed 120
+wait 60
+setpc 5
+rt 90
+wait 60
+setspeed 0
+print pos
+; dots every 6 frames
+pu home pd setpc 3
+settrail [dots 6]
+setvelocity [90 30]
+wait 90
+setspeed 0
+settrail "lines
+pu
+; pen up: no trail
+setvelocity [-60 0]
+wait 30
+setspeed 0
+print pos
+; errors
+setspeed "fast
+setspeed [1]
+setvelocity [1]
+setvelocity [1 2 3]
+setvelocity "a
+setvelocity [a 1]
+settrail "dots
+settrail [dots 0]
+settrail [dots 256]
+settrail [lines 3]
+setspeed 100000
+print "alive

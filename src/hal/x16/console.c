@@ -256,6 +256,10 @@ bool hal_stop_key(void)
     return true;
 }
 
+/* a frame of waiting: the next VSYNC, and any turtle trails drawn
+   (system.c) */
+void x16_frame(void);
+
 #if !defined(LOGO_TEST_FILE)
 int con_getc_wait(uint16_t ticks)
 {
@@ -263,7 +267,7 @@ int con_getc_wait(uint16_t ticks)
     while ((c = con_poll()) < 0) {
         if (!ticks--)
             return CON_TIMEOUT;
-        waitvsync();
+        x16_frame();
     }
     return c;
 }
@@ -272,7 +276,7 @@ int con_getc(void)
 {
     int c;
     while ((c = con_poll()) < 0)
-        waitvsync();
+        x16_frame();
     return c;
 }
 
@@ -432,7 +436,7 @@ int con_readline(char *buf, uint16_t max)
     for (;;) {
         uint8_t k;
         while (!(k = cbm_k_getin()))
-            waitvsync();
+            x16_frame();   /* moving turtles' trails go on being drawn */
         show_cursor(pos, false);
         if (k == K_RETURN) {
             break;

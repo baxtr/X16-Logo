@@ -1,0 +1,43 @@
+0 60
+30 60
+60 0
+60
+0 60
+90
+1 60
+31 0
+30 -60
+67.0821
+135
+31 0
+0
+0 0
+0 70
+0 15
+-110 0
+150 0
+0
+150 0
+210 0
+25.9808 -15
+-25.9808 -15
+0 30
+60
+51.9617 -30
+-25.9808 -15
+0 60
+-150.294 0
+105 45
+setspeed doesn't like fast as input
+setspeed doesn't like [1] as input
+setvelocity doesn't like [1] as input
+setvelocity doesn't like [1 2 3] as input
+setvelocity doesn't like a as input
+setvelocity doesn't like a as input
+settrail doesn't like dots as input
+settrail doesn't like [dots 0] as input
+settrail doesn't like [dots 256] as input
+settrail doesn't like [lines 3] as input
+setspeed doesn't like 100000 as input
+alive
+screen 42ce02e4

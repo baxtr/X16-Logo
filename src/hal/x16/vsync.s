@@ -15,6 +15,10 @@
 ;                           it returns at once when nothing is queued)
 ;   mouse_task  mouseirq.s  position, buttons and the last click, when
 ;                           ms_on is set (the first mouse primitive)
+; and one resident task, called by vs_irq after those:
+;   motion_task motion.s    turtles moving by themselves (SETSPEED ...),
+;                           once mt_on is set; resident because its table
+;                           is in RAM bank 5 (see motion.s)
 ;
 ; How it is installed: vs_install (bank 11) by the first user - the first
 ; BGTONE (sndbank.c snd_bg_add) or mouse primitive (mouse_start_x16) - and
@@ -84,9 +88,42 @@ vs_irq:
         lda #BANK_VSYNC
         sta RAM_BANK
         jsr vs_tick
+        jsr motion_task         ; resident; maps bank 5 itself
         pla
         sta RAM_BANK
         jmp (old_vec)
+
+; Save VERA's CTRL and data port 0's address, and select port 0, for a
+; task that writes VERA (the main program may be in the middle of an
+; access through either port). Uses A. Resident, so the motion task can
+; call it with bank 5 mapped.
+        .globl vera_save
+vera_save:
+        lda VERA_CTRL
+        sta save_ctrl
+        and #$7E                ; ADDRSEL = 0; never set bit 7 (reset)
+        sta VERA_CTRL
+        lda VERA_ADDR_L
+        sta save_l
+        lda VERA_ADDR_M
+        sta save_m
+        lda VERA_ADDR_H
+        sta save_h
+        rts
+
+; Put back what vera_save saved. Uses A.
+        .globl vera_restore
+vera_restore:
+        lda save_l              ; ADDRSEL is still 0: port 0's address
+        sta VERA_ADDR_L
+        lda save_m
+        sta VERA_ADDR_M
+        lda save_h
+        sta VERA_ADDR_H
+        lda save_ctrl
+        and #$7F
+        sta VERA_CTRL           ; the caller's ADDRSEL/DCSEL back
+        rts
 
 ; ---- code bank 11 ------------------------------------------------------
 
@@ -127,34 +164,3 @@ vs_tick:
                                 ; frame's (it returns at once if off)
         jsr snd_task
 1:      rts
-
-; Save VERA's CTRL and data port 0's address, and select port 0, for a
-; task that writes VERA (the main program may be in the middle of an
-; access through either port). Uses A.
-        .globl vera_save
-vera_save:
-        lda VERA_CTRL
-        sta save_ctrl
-        and #$7E                ; ADDRSEL = 0; never set bit 7 (reset)
-        sta VERA_CTRL
-        lda VERA_ADDR_L
-        sta save_l
-        lda VERA_ADDR_M
-        sta save_m
-        lda VERA_ADDR_H
-        sta save_h
-        rts
-
-; Put back what vera_save saved. Uses A.
-        .globl vera_restore
-vera_restore:
-        lda save_l              ; ADDRSEL is still 0: port 0's address
-        sta VERA_ADDR_L
-        lda save_m
-        sta VERA_ADDR_M
-        lda save_h
-        sta VERA_ADDR_H
-        lda save_ctrl
-        and #$7F
-        sta VERA_CTRL           ; the caller's ADDRSEL/DCSEL back
-        rts
