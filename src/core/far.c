@@ -101,6 +101,8 @@ __attribute__((noinline)) void turtle_trail(int16_t x0, int16_t y0, int16_t x1, 
 {
     FARV(BANK_LINES, turtle_trail_impl(x0, y0, x1, y1, c));
 }
+void tiles_redraw_impl(void);
+__attribute__((noinline)) void tiles_redraw(void) { FARV(BANK_WHEN, tiles_redraw_impl()); }
 bool when_poll_impl(bool at_prompt);
 __attribute__((noinline)) bool when_poll(bool at_prompt) { return FAR(BANK_WHEN, when_poll_impl(at_prompt)); }
 obj when_take_impl(void);

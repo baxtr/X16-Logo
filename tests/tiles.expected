@@ -1,0 +1,28 @@
+1 2 0
+0
+coin [16 20]
+coin [32 20]
+coin [48 20]
+coin [64 20]
+coin [80 20]
+coin [96 20]
+coin [112 20]
+coin [128 20]
+coin [144 20]
+9
+1
+1 2
+0
+settile doesn't like [40 0] as input
+settile doesn't like [0 25] as input
+settile doesn't like 33 as input
+settile doesn't like 16 as input
+settile doesn't like a as input
+deftile doesn't like 0 as input
+deftile doesn't like [0 0 0] as input
+deftile doesn't like [abc 0 0 0 0 0 0 0] as input
+deftile doesn't like [256 0 0 0 0 0 0 0] as input
+deftile doesn't like abc as input
+when doesn't like [ontile 1 0] as input
+when doesn't like [ontile 1] as input
+alive

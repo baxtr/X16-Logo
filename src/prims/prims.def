@@ -259,6 +259,10 @@ MOT("settrail", p_settrail, 1, 1, 1)
 W17("when", p_when, 2, 2, 2)   /* WHEN handlers (Step 9d; services/when.c) */
 W17("whens", p_whens, 0, 0, 0)
 W17("clearwhens", p_clearwhens, 0, 0, 0)
+W17("deftile", p_deftile, 2, 2, 2)   /* tiles on the text layer (Step 9e; services/tiles.c) */
+W17("settile", p_settile, 2, 2, 4)
+W17("tile", p_tile, 1, 1, 1)
+W17("cleartiles", p_cleartiles, 0, 0, 0)
 TURT("wrap", p_wrap, 0, 0, 0)
 TURT("window", p_window, 0, 0, 0)
 TRT("fence", p_fence, 0, 0, 0)   /* each told turtle must be on screen */

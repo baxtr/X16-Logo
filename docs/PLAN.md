@@ -510,7 +510,18 @@ another language (see §11, Forth), and free of GC interactions.
           `RESETT` (Tim: seconds; MicroWorlds counts tenths, so ported
           MicroWorlds code needs adjusting).
         - Code bank 17 added (minimum RAM 272 KB).
-      - [ ] 9e: tiles (`SETTILE`), then the demo games.
+      - [x] 9e: tiles, built 2026-12-16 (services/tiles.c, bank 17; a
+        copy of the grid in RAM bank 5 for TEXTSCREEN and 640x480;
+        tests/tiles.lg, screenshot-checked). Decision (Tim,
+        2026-12-16): option A, tiles on the text layer (8x8 cells of
+        user-defined characters, codes 128-159, own colours each, over
+        the turtle drawing): `DEFTILE n [8 rows]`, `SETTILE [col row]
+        n` (with colours), `TILE [col row]`, `CLEARTILES`, `WHEN
+        [ontile a n]`. Option B, a 16-colour tile layer in place of the
+        bitmap, later: an advanced option for games without turtles or
+        with carefully managed sprites.
+      - [ ] 9f: the demo games (turn-based, text adventure, real-time),
+        then the Step 9 audit.
 
 ## 9. Development environment
 

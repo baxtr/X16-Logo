@@ -482,3 +482,22 @@ as a list, chosen with Tim):
 - `TIMER`: seconds since start-up or `RESETTIMER` (`RESETT`), with 1/60
   fractions (Scratch's and NetLogo's unit; MicroWorlds' TIMER counts
   tenths).
+
+### Tiles (Step 9e, 2026-12-16)
+
+Extras: tiles on the text layer (Tim's option A; a 16-colour tile layer
+in place of the bitmap is planned as an advanced option).
+
+- `DEFTILE n rows`: tile n (1-32) as 8 rows, each a number 0-255 (bit 7
+  the left pixel) or a word of 8 characters ("." or space empty).
+  Tiles are character codes 128-159 of the text layer's font, which the
+  ISO font doesn't print.
+- `SETTILE [col row] n`, `(SETTILE [col row] n fg bg)`: colours 0-15,
+  0 transparent (default white on transparent); n 0 empties the cell.
+  The grid is the cells above the text strip, 40 x 25, from the top
+  left. `TILE [col row]` outputs the tile there; `CLEARTILES`.
+- `WHEN [ontile a n]`: turtle a's centre enters a cell holding tile n.
+- A copy of the grid is kept (RAM bank 5), so tiles come back after
+  TEXTSCREEN and after the 640x480 mode, where they aren't shown (SETTILE
+  there stores them for LORES). FULLSCREEN now keeps the text layer on,
+  with the strip's text invisible, so tiles stay visible.

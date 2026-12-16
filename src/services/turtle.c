@@ -10,6 +10,7 @@
 #include "core/heap.h"
 #include "core/stack.h"
 #include "services/motion.h"
+#include "services/tiles.h"
 
 #define ONE    65536L
 #define HALF   32768L
@@ -321,7 +322,7 @@ void turtle_init(void)
        the motion table's (services/motion.h). Clear all of it (motion
        table, sprite places, handlers) before the interrupt could read
        it: the image bytes left there would read as moving turtles. */
-    for (uint16_t at = 0; at < (EV_FIRE + 1) * MT_N; at += 128)
+    for (uint16_t at = 0; at < TS_END; at += 128)   /* (tiles.h: the tiles' copy last) */
         mt_xfer(0xFF, at, 128, 0, MT_ZERO);
     mt_ready = true;
     /* like CLEARSCREEN, but stay in TEXTSCREEN until the turtle is used */

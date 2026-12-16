@@ -1,0 +1,46 @@
+; tiles on the text layer (Step 9e): DEFTILE SETTILE TILE CLEARTILES,
+; WHEN [ontile ...]. (The screen checksum is the bitmap's: tiles are on
+; the text layer, checked by screenshot, tmp/; here their bookkeeping.)
+deftile 1 [..XXXX.. .X....X. X.X..X.X X......X X.X..X.X X..XX..X .X....X. ..XXXX..]
+deftile 2 [255 129 129 129 129 129 129 255]
+settile [0 0] 1
+(settile [39 24] 2 5 0)
+print (list tile [0 0] tile [39 24] tile [5 5])
+settile [0 0] 0
+print tile [0 0]
+; a row of coins for a moving turtle to collect (a cell apart: in
+; neighbouring cells the condition would stay true, and fire once)
+cleartiles
+repeat 9 [settile (list 20 + 2 * repcount 12) 1]
+make "coins 0
+cs pu seth 90 setxy 4 20
+when [ontile 1 1] [make "coins :coins + 1 print (list "coin pos)]
+setspeed 120
+wait 75
+setspeed 0
+clearwhens
+print :coins
+; the tiles stay through TEXTSCREEN, FULLSCREEN and the 640x480 mode
+textscreen
+print tile [22 12]
+fullscreen splitscreen
+hires
+settile [1 1] 2
+lores
+print (list tile [22 12] tile [1 1])
+cleartiles
+print tile [22 12]
+; errors
+settile [40 0] 1
+settile [0 25] 1
+settile [0 0] 33
+(settile [0 0] 1 16 0)
+settile "a 1
+deftile 0 [0 0 0 0 0 0 0 0]
+deftile 1 [0 0 0]
+deftile 1 [abc 0 0 0 0 0 0 0]
+deftile 1 [256 0 0 0 0 0 0 0]
+deftile 1 "abc
+when [ontile 1 0] [print 1]
+when [ontile 1] [print 1]
+print "alive

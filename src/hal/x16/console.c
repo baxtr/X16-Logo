@@ -24,6 +24,7 @@
 
 #include "hal/hal.h"
 #include "services/motion.h"
+#include "services/tiles.h"
 #include "vera.h"
 
 uint16_t con_resume;   /* hal.h: CON_EVENT */
@@ -48,11 +49,16 @@ static uint8_t mode = SCREEN_TEXT;
 
 static uint32_t cell(uint8_t x, uint8_t y) { return map + (uint32_t)y * stride + 2u * x; }
 
+/* the text window's colours: white on blue, or in FULLSCREEN invisible
+   (colour 0 both: the text is kept for the strip's return, and the
+   layer stays on for tiles above it) */
+static uint8_t text_attr(void) { return mode == SCREEN_FULL ? 0x00 : ATTR_TEXT; }
+
 static void put_at(uint8_t x, uint8_t y, uint8_t ch)
 {
     vera_addr0(cell(x, y), VERA_INC_1);
     VERA.data0 = ch;
-    VERA.data0 = mode == SCREEN_TEXT || y >= top ? ATTR_TEXT : ATTR_CLEAR;
+    VERA.data0 = mode == SCREEN_TEXT || y >= top ? text_attr() : ATTR_CLEAR;
 }
 
 /* fill rows [from, to) with spaces in the given attribute */
@@ -96,7 +102,7 @@ static void scroll(void)
 {
     for (uint8_t y = top; y + 1 < ROWS; ++y)
         copy_row((uint8_t)(y + 1), y);
-    clear_rows(ROWS - 1, ROWS, ATTR_TEXT);
+    clear_rows(ROWS - 1, ROWS, text_attr());
 }
 
 static void newline(void)
@@ -130,11 +136,20 @@ uint8_t screen_get(void) { return mode; }
 void screen_set(uint8_t m)
 {
     if (m == SCREEN_FULL) {
+        /* the strip's text invisible (colours 0: kept for its return);
+           the layer stays on for the tiles above it (Step 9e) */
+        if (mode != SCREEN_SPLIT)
+            screen_set(SCREEN_SPLIT);
         mode = m;
-        vera_layer_enable(1);   /* layer 0 only */
+        recolor_rows(top, ROWS, 0x00);
         return;
     }
     vera_layer_enable(3);
+    if (mode == SCREEN_FULL && m == SCREEN_SPLIT) {   /* the strip back */
+        mode = m;
+        recolor_rows(top, ROWS, ATTR_TEXT);
+        return;
+    }
     if (m == SCREEN_TEXT) {
         mode = m;
         top = 0;
@@ -153,6 +168,7 @@ void screen_set(uint8_t m)
     top = ROWS - SPLIT_ROWS;
     clear_rows(0, top, ATTR_CLEAR);
     recolor_rows(top, ROWS, ATTR_TEXT);
+    tiles_redraw();   /* the graphics part is back: its tiles (tiles.c) */
 }
 
 /* the 640x480 mode starts or ends (screen.c): the text screen's size
@@ -173,13 +189,30 @@ void con_resize(bool hires)
         screen_set(SCREEN_SPLIT);   /* the strip at the new bottom */
     else if (mode == SCREEN_TEXT)
         recolor_rows(0, ROWS, ATTR_TEXT);
+    else
+        tiles_redraw();   /* FULLSCREEN: its tiles (none in 640x480) */
 }
 
 /* ---- the text window: rows top..ROWS-1 (hal.h) ------------------------ */
 
+void con_cell(uint8_t x, uint8_t y, uint8_t ch, uint8_t attr)
+{
+    vera_addr0(cell(x, y), VERA_INC_1);
+    VERA.data0 = ch;
+    VERA.data0 = attr;
+}
+
+/* the font is at the text layer's tile base: 8 bytes a character */
+void con_glyph(uint8_t c, const uint8_t rows[8])
+{
+    vera_addr0(((uint32_t)(VERA.layer1.tilebase & 0xFC) << 9) + (uint16_t)c * 8u, VERA_INC_1);
+    for (uint8_t i = 0; i < 8; ++i)
+        VERA.data0 = rows[i];
+}
+
 void con_clear_text(void)
 {
-    clear_rows(top, ROWS, ATTR_TEXT);
+    clear_rows(top, ROWS, text_attr());
     cx = 0;
     cy = top;
 }

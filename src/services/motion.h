@@ -114,7 +114,7 @@ enum {
 #define WHEN_MAX 16
 enum {
     EVK_NONE, EVK_TOUCH2, EVK_TOUCH1, EVK_EDGE, EVK_EVERY, EVK_CLICK,   /* the interrupt checks */
-    EVK_KEY, EVK_OVER,                                                 /* Logo checks, per frame */
+    EVK_KEY, EVK_OVER, EVK_ONTILE,                                     /* Logo checks, per frame */
 };
 extern volatile uint8_t ev_on, ev_logo, ev_any, ms_clicks;   /* golden RAM on the X16 */
 extern bool mt_ready;          /* bank 5 is the table's (images in VRAM) */

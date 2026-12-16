@@ -34,7 +34,7 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            # Step 9, turtle motion (services/motion.h)
            "motion_set", "motion_screen", "motion_stop_all", "motion_drain", "motion_irq_start",
            "turtle_aim", "turtle_trail", "turtle_line", "turtle_motion_push",
-           "when_poll", "when_take",
+           "when_poll", "when_take", "tiles_redraw",
            "vs_irq",  # vs_irq: the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
            "motion_task"}  # bank 5; vs_irq maps the bank first (x16/motion.s)
 # functions whose address is taken into the primitive table are called

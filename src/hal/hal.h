@@ -82,6 +82,12 @@ uint8_t screen_get(void);
    if (x, y) is outside the window. The host keeps the same cursor as
    the X16 would (from what con_putc prints), so tests agree. */
 void con_clear_text(void);
+/* the text layer's cell (x, y): character ch in colours attr
+   (background << 4 | foreground, 0 transparent), and character code
+   c's 8x8 shape (rows top first, bit 7 the left pixel): tiles
+   (services/tiles.c). The host keeps neither. */
+void con_cell(uint8_t x, uint8_t y, uint8_t ch, uint8_t attr);
+void con_glyph(uint8_t c, const uint8_t rows[8]);
 void con_cursor(uint8_t *x, uint8_t *y);
 bool con_set_cursor(uint16_t x, uint16_t y);
 

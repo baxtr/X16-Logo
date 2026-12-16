@@ -14,9 +14,11 @@
  *   [key]           a key is waiting (not at the prompt: there the keys
  *                   are yours, so a key handler can't lock you out)
  *   [over a c]      the pixel under turtle a's centre is colour c
+ *   [ontile a n]    turtle a's centre is in a cell holding tile n
+ *                   (Step 9e; services/tiles.c)
  * The first five are checked by the 60 Hz interrupt (x16/motion.s
  * events; services/motion_res.c on the host), so nothing is missed
- * while Logo is busy; KEY and OVER by the Logo side, once a frame
+ * while Logo is busy; KEY, OVER and ONTILE by the Logo side, once a frame
  * (when_poll). A handler fires as its condition becomes true (EVERY and
  * CLICK each time); it runs once per firing.
  *
@@ -44,6 +46,7 @@
 #include "hal/hal.h"
 #include "prims/prims.h"
 #include "services/motion.h"
+#include "services/tiles.h"
 
 obj when_proc[WHEN_MAX];   /* resident: GC roots (eval.c eval_gc_mark) */
 uint8_t gfx_read_far(int16_t x, int16_t y);   /* far.c */
@@ -110,6 +113,14 @@ static void parse(obj c, struct ev *e)
         e->kind = EVK_CLICK;
     } else if (is_w(w, BSTR("key")) && !args) {
         e->kind = EVK_KEY;
+    } else if (is_w(w, BSTR("ontile")) && args == 2) {
+        e->kind = EVK_ONTILE;   /* turtle a's centre in a cell with tile n */
+        e->a = turtle_of(car(r), c);
+        num n;
+        int32_t v;
+        if (!num_of(car(cdr(r)), &n) || !num_to_int(&n, &v) || v < 1 || v > TILES)
+            err_bad_input(c);
+        e->b = (uint8_t)v;
     } else {
         err_bad_input(c);
     }
@@ -228,7 +239,7 @@ BANKED_ENTRY bool when_poll_impl(bool at_prompt)
     for (uint8_t h = 0; h < WHEN_MAX; ++h) {
         struct ev e;
         get_ev(h, &e);
-        if (e.kind == EVK_KEY || e.kind == EVK_OVER) {
+        if (e.kind >= EVK_KEY) {
             uint8_t now = 0;
             if (e.kind == EVK_KEY) {
                 now = !at_prompt && con_keyp();
@@ -238,7 +249,10 @@ BANKED_ENTRY bool when_poll_impl(bool at_prompt)
                     uint8_t vis;
                 } __attribute__((packed)) s;
                 mt_xfer(e.a, SP_XL, 5, (uint8_t *)&s, MT_READ);
-                now = s.vis && gfx_read_far(s.x, s.y) == e.b;   /* (gfx_read is bank 13's) */
+                if (e.kind == EVK_OVER)
+                    now = s.vis && gfx_read_far(s.x, s.y) == e.b;   /* (gfx_read is bank 13's) */
+                else   /* ONTILE: the 8x8 cell its centre is in (shown or not) */
+                    now = tile_at(s.x >> 3, s.y >> 3) == e.b;
             }
             if (now && !e.st)
                 mt_set(EV_FIRE, h, e.fire = 1);

@@ -63,6 +63,13 @@ command splits it (graphics above, five text lines below).
   (except `[key]`), one at a time; `STOP` ends one. `WHEN [condition]
   []` removes one, `CLEARWHENS` all, `WHENS` lists them. `TIMER` gives
   the seconds since start or `RESETTIMER`/`RESETT`.
+- **Tiles:** up to 32 tiles of your own, 8×8 pixels, placed in a 40×25
+  grid over the drawing: `DEFTILE 1 [..XXXX.. .X....X. ...]` (eight rows
+  as pictures, or numbers 0–255), `SETTILE [col row] 1` or `(SETTILE
+  [col row] 1 fg bg)` (colours 0–15, 0 transparent; tile 0 empties a
+  cell), `TILE [col row]`, `CLEARTILES`, and `WHEN [ontile 1 2] [...]`
+  for a turtle entering a tile. They stay through TEXTSCREEN and the
+  640×480 mode (where they aren't shown).
 - **Shapes:** `SETSH "triangle` gives the classic Logo triangle, `SETSH
   1`–`32` a shape made with `PUTSH n rows` from 16 rows of 16 colours;
   `SHAPE` and `GETSH n` read them back. `ATARI.SHAPE` converts Atari

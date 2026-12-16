@@ -187,6 +187,12 @@ bool con_keyp(void)
     return true;
 }
 
+void con_cell(uint8_t x, uint8_t y, uint8_t ch, uint8_t attr)
+{
+    (void)x, (void)y, (void)ch, (void)attr;   /* tiles: the host has no text layer */
+}
+void con_glyph(uint8_t c, const uint8_t rows[8]) { (void)c, (void)rows; }
+
 uint16_t con_resume;   /* (the host's prompt never returns CON_EVENT) */
 uint8_t con_wake;
 
