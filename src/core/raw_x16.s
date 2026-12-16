@@ -312,7 +312,7 @@ heap_sweep_bank:
         lda sweep_nf
         sta mos8(NFREE)
         ldx #3                  ; pages 3, 2, 1, 0 of the 1 KB planes
-page:
+sw_page:
         txa
         ora #$A0                ; plane 0 (tag): $A000 + page*256
         sta mos8(TAG+1)
@@ -332,9 +332,9 @@ page:
         lda #2
         sta mos8(STOP)
 1:      ldy #$FF
-node:
+sw_node:
         lda (mos8(TAG)),y
-        bmi marked
+        bmi sw_marked
         lda #0                  ; T_FREE
         sta (mos8(TAG)),y
         lda mos8(FL)            ; a = the free list so far
@@ -345,21 +345,23 @@ node:
         lda mos8(HPAGE)         ; HPAGE:Y
         sta mos8(FL+1)
         inc mos8(NFREE)         ; ++count
-        beq carry
-next:   dey                     ; the next node down, until Y reaches
+        beq sw_carry
+sw_next:
+        dey                     ; the next node down, until Y reaches
         cpy mos8(STOP)          ; STOP (each path has its own copy of
-        bne node                ; this, saving a branch)
+        bne sw_node             ; this, saving a branch)
         bra 2f
-carry:  inc sweep_nf+1          ; the count's high byte
-        bra next
-marked:
+sw_carry:
+        inc sweep_nf+1          ; the count's high byte
+        bra sw_next
+sw_marked:
         and #$7F                ; unmark
         sta (mos8(TAG)),y
         dey
         cpy mos8(STOP)
-        bne node
+        bne sw_node
 2:      dex
-        bpl page
+        bpl sw_page
         lda mos8(FL)
         sta sweep_fl
         lda mos8(FL+1)
@@ -367,3 +369,192 @@ marked:
         lda mos8(NFREE)
         sta sweep_nf
         rts
+
+; ==== the collector's mark (heap.c: push_mark, trace_fields, drain) =========
+;
+; Marking finds every node reachable from the roots and sets bit 7 of its
+; tag. heap.c's C versions of these three routines are the specification
+; (the host build runs them); these must mark exactly the same set of
+; nodes. In outline:
+;
+;   push_mark(h):    if h is a node not yet marked, mark it; if its tag
+;                    has handle fields (gc_trace_mask[tag] != 0), push it
+;                    on the mark stack (or, if that is full, set gc_movf
+;                    and let heap.c's finish_overflow find it later).
+;   trace_fields(h): push_mark each handle field of h (a, b, c: the mask's
+;                    bits 0, 1, 2).
+;   drain():         pop and trace_fields until the mark stack is empty.
+;
+; Why assembly: after the sweep (heap_sweep_bank above), marking was
+; about half of a collection, and it grows with the data a program keeps
+; (a game's lists and words). In C each node took ~75 instructions, most
+; of them mapping the node's bank again for every field read.
+;
+; Zero page used (all caller-saved, so C callers expect them clobbered):
+;   __rc4/__rc5   pointer to the node's byte in the plane being read
+;   __rc6..__rc11 the three fields a, b, c read by trace_fields
+;   __rc12        trace_fields' mask, shifted right as fields are done
+;   __rc13        the node's page within its bank's planes (0-3)
+; heap_push_mark uses only A, X, Y and __rc4/__rc5, so trace_fields can
+; keep its fields in __rc6-__rc13 across calls to it.
+
+MK_PTR  = __rc4                 ; [2] -> the node's byte in a plane
+MK_A    = __rc6                 ; [2] field a (handle)
+MK_B    = __rc8                 ; [2] field b
+MK_C    = __rc10                ; [2] field c
+MK_MASK = __rc12                ; which fields hold handles (bits 0-2)
+MK_PAGE = __rc13                ; (h >> 8) & 3: page within each plane
+MSTK    = 64                    ; heap.c MSTK: the mark stack's size
+FIRST_NODE = 3                  ; obj.h: handles 0-2 are NIL, UNBOUND,
+                                ; NOVALUE, never marked or swept
+
+; ---- void heap_push_mark(obj h /* A = low, X = high */) -------------------
+; Mark h if it is an unmarked node, and push it if it has handle fields.
+; Leaves h's heap bank mapped (gc_collect restores the caller's bank).
+; Clobbers A, Y, __rc4 and __rc5; X (the handle's high byte) is kept.
+        .section .text.heap_push_mark,"ax",@progbits
+        .globl heap_push_mark
+heap_push_mark:
+        ; -- is h a node at all? (heap.c is_heap_ptr) --
+        cpx #$80                ; bit 15 set: an immediate small integer
+        bcs pm_ret              ; (IS_FIX), not a node
+        cpx #0                  ; high byte 0: is the low byte at least
+        bne 1f                  ; FIRST_NODE? (0-2 are fixed specials)
+        cmp #FIRST_NODE
+        bcc pm_ret
+1:      cpx mos8(heap_n+1)      ; h < heap_n? Compare high bytes first:
+        bcc pm_node             ;   lower: a node
+        bne pm_ret              ;   higher: not one (a corrupt handle)
+        cmp mos8(heap_n)        ;   equal: compare the low bytes
+        bcs pm_ret
+pm_node:
+        ; -- map h's bank; point MK_PTR at its tag (plane 0) --
+        sta mos8(MK_PTR)        ; low byte: h & $FF, the same in every plane
+        txa                     ; bank = heap_bank0 + (h >> 10)
+        lsr
+        lsr
+        clc
+        adc mos8(heap_bank0)
+        sta RAM_BANK
+        txa                     ; page = (h >> 8) & 3, in plane 0 ($A000)
+        and #3
+        ora #$A0
+        sta mos8(MK_PTR+1)
+        ; -- mark it, unless it is marked already --
+        lda (mos8(MK_PTR))      ; the tag
+        bmi pm_ret              ; bit 7: marked, and pushed (or overflowed)
+        tay                     ; Y = the tag, to look up its mask
+        ora #$80
+        sta (mos8(MK_PTR))      ; marked
+        lda gc_trace_mask,y     ; any handle fields to follow?
+        beq pm_ret              ; no (numbers, strings' ends ...): done
+        ; -- push it on the mark stack, if there is room --
+        ldy mos8(gc_msp)
+        cpy #MSTK
+        bcs pm_full
+        lda mos8(MK_PTR)        ; the handle's low byte (kept in MK_PTR)
+        sta gc_mstk_lo,y
+        txa                     ; and its high byte (still in X)
+        sta gc_mstk_hi,y
+        iny
+        sty mos8(gc_msp)
+pm_ret: rts
+pm_full:
+        lda #1                  ; no room: marked but not followed;
+        sta gc_movf             ; finish_overflow (heap.c) rescans
+        rts
+
+; ---- void heap_trace_fields(obj h /* A = low, X = high */) ---------------
+; push_mark each of h's handle fields. All three fields are read into
+; zero page first: push_mark maps other banks, and h's would be lost.
+        .section .text.heap_trace_fields,"ax",@progbits
+        .globl heap_trace_fields
+heap_trace_fields:
+        ; -- map h's bank and find its page (as in push_mark) --
+        sta mos8(MK_PTR)
+        txa
+        lsr
+        lsr
+        clc
+        adc mos8(heap_bank0)
+        sta RAM_BANK
+        txa
+        and #3
+        sta mos8(MK_PAGE)
+        ; -- which fields hold handles: gc_trace_mask[tag & $7F] --
+        ora #$A0                ; plane 0: the tag
+        sta mos8(MK_PTR+1)
+        lda (mos8(MK_PTR))
+        and #$7F                ; without the mark bit
+        tay
+        lda gc_trace_mask,y
+        beq tf_ret              ; none (only pushed nodes get here, but
+        sta mos8(MK_MASK)       ; finish_overflow checks too)
+        ; -- read a, b, c: each a low byte in one plane and a high byte
+        ; in the next; planes are $400 apart, so the pointer's high byte
+        ; is MK_PAGE | plane start --
+        lda mos8(MK_PAGE)
+        ora #$A8                ; plane 2: a.lo
+        sta mos8(MK_PTR+1)
+        lda (mos8(MK_PTR))
+        sta mos8(MK_A)
+        lda mos8(MK_PAGE)
+        ora #$AC                ; plane 3: a.hi
+        sta mos8(MK_PTR+1)
+        lda (mos8(MK_PTR))
+        sta mos8(MK_A+1)
+        lda mos8(MK_PAGE)
+        ora #$B0                ; plane 4: b.lo
+        sta mos8(MK_PTR+1)
+        lda (mos8(MK_PTR))
+        sta mos8(MK_B)
+        lda mos8(MK_PAGE)
+        ora #$B4                ; plane 5: b.hi
+        sta mos8(MK_PTR+1)
+        lda (mos8(MK_PTR))
+        sta mos8(MK_B+1)
+        lda mos8(MK_PAGE)
+        ora #$B8                ; plane 6: c.lo
+        sta mos8(MK_PTR+1)
+        lda (mos8(MK_PTR))
+        sta mos8(MK_C)
+        lda mos8(MK_PAGE)
+        ora #$BC                ; plane 7: c.hi
+        sta mos8(MK_PTR+1)
+        lda (mos8(MK_PTR))
+        sta mos8(MK_C+1)
+        ; -- push_mark the fields the mask names, a then b then c (the
+        ; mask is shifted right; bit 0 falls into carry each time) --
+        lsr mos8(MK_MASK)
+        bcc 1f
+        lda mos8(MK_A)
+        ldx mos8(MK_A+1)
+        jsr heap_push_mark
+1:      lsr mos8(MK_MASK)
+        bcc 2f
+        lda mos8(MK_B)
+        ldx mos8(MK_B+1)
+        jsr heap_push_mark
+2:      lsr mos8(MK_MASK)
+        bcc tf_ret
+        lda mos8(MK_C)
+        ldx mos8(MK_C+1)
+        jmp heap_push_mark      ; tail call: its rts returns for us
+tf_ret: rts
+
+; ---- void heap_drain(void) --------------------------------------------------
+; Pop nodes off the mark stack and trace their fields until it is empty.
+; Tracing pushes more, so this loop does the whole depth-first walk; the
+; stack never holds more than MSTK (push_mark overflows to gc_movf).
+        .section .text.heap_drain,"ax",@progbits
+        .globl heap_drain
+heap_drain:
+1:      ldy mos8(gc_msp)        ; empty?
+        beq 2f
+        dey                     ; pop: --gc_msp
+        sty mos8(gc_msp)
+        lda gc_mstk_lo,y        ; the handle, to A/X
+        ldx gc_mstk_hi,y
+        jsr heap_trace_fields
+        bra 1b
+2:      rts

@@ -21,7 +21,9 @@
 #define BANKSAFE __attribute__((noinline))
 
 ZEROPAGE uint8_t heap_bank0;   /* used by core/raw_x16.s */
-static uint16_t heap_n;      /* number of handle slots, incl. reserved 0-2 */
+/* number of handle slots, incl. reserved 0-2 (a whole number of 1024-node
+   banks). In zero page, and not static: core/raw_x16.s's mark reads it */
+ZEROPAGE uint16_t heap_n;
 static obj      freelist;
 static uint16_t nfree;
 static uint16_t ngc;
@@ -57,11 +59,12 @@ static void check_live(obj h, const char *what)
 #endif
 
 /* which of a/b/c (bits 0/1/2) hold handles, per tag. volatile: without
-   it the compiler turns push_mark's "!trace_mask[t]" into a bit test,
+   it the compiler turns push_mark's "!gc_trace_mask[t]" into a bit test,
    (1 << t) & mask, and on the 6502 that variable shift is a call to the
    16-bit shift helper for every node marked (Step 9b profile); a table
-   read is one indexed load. */
-static const volatile uint8_t trace_mask[T__COUNT] = {
+   read is one indexed load. Not static: core/raw_x16.s's mark reads it
+   too (gc_trace_mask). */
+const volatile uint8_t gc_trace_mask[T__COUNT] = {
     [T_FREE] = 0, [T_SPECIAL] = 0, [T_CONS] = 3, [T_WORD] = 7, [T_STR] = 4,
     [T_BIND] = 7, [T_INT] = 0, [T_FLOAT] = 0, [T_PROC] = 7, [T_TCONST] = 1,
     [T_TVAR] = 3, [T_TCALL] = 7, [T_ARRAY] = 4, [T_AVEC] = 7,
@@ -248,13 +251,41 @@ void gc_protect_restore(uint8_t depth) { nprot = depth; }
 
 /* ---- marking (only during gc_collect, which restores the bank) -------- */
 
+/*
+ * Mark: a node reachable from a root gets bit 7 of its tag set. A node
+ * whose tag has handle fields (gc_trace_mask) is pushed on a small mark
+ * stack when it is marked, and drain() then marks what its fields point
+ * at, and so on until the stack is empty: no C recursion (the 6502's
+ * stack is 256 bytes). When the mark stack is full a node is marked but
+ * not pushed and gc_movf is set; finish_overflow() then scans the whole
+ * heap for marked nodes whose fields may not have been followed.
+ *
+ * On the X16 push_mark, trace_fields and drain are in assembly
+ * (core/raw_x16.s heap_push_mark, heap_trace_fields, heap_drain): with
+ * the sweep in assembly too, the mark is the larger part of a collection
+ * once a program holds much data (Step 9b). The C versions below are the
+ * host build's, and the specification: the X16 ones must mark exactly
+ * the same nodes (the order may differ; only the set of marked nodes
+ * matters). The mark stack's handles are kept as two byte arrays (low
+ * and high bytes) so the assembly reaches an entry with one index.
+ */
 #define MSTK 64
-static obj mstk[MSTK];
-static uint8_t msp;
-static bool movf;
+ZEROPAGE uint8_t gc_msp;     /* entries on the mark stack */
+uint8_t gc_mstk_lo[MSTK];    /* the mark stack: handles' low bytes ... */
+uint8_t gc_mstk_hi[MSTK];    /* ... and high bytes */
+uint8_t gc_movf;             /* 1: a node was marked but not pushed */
 
 static inline bool is_heap_ptr(obj o) { return !IS_FIX(o) && o >= FIRST_NODE && o < heap_n; }
 
+#if defined(HAL_X16)
+void heap_push_mark(obj o);
+void heap_trace_fields(obj o);
+void heap_drain(void);
+#define push_mark heap_push_mark
+#define trace_fields heap_trace_fields
+#define drain heap_drain
+#else
+/* mark o if it is an unmarked node; push it if it has handle fields */
 static void push_mark(obj o)
 {
     if (!is_heap_ptr(o))
@@ -262,31 +293,39 @@ static void push_mark(obj o)
     volatile uint8_t *p = hraw_map(o);
     uint8_t t = HPL(p, P_TAG);
     if (t & 0x80)
-        return;
+        return;   /* marked already: its fields are (or will be) followed */
     HPL(p, P_TAG) = t | 0x80;
-    if (!trace_mask[t])
-        return;
-    if (msp < MSTK)
-        mstk[msp++] = o;
-    else
-        movf = true;
+    if (!gc_trace_mask[t])
+        return;   /* no handle fields: nothing to follow */
+    if (gc_msp < MSTK) {
+        gc_mstk_lo[gc_msp] = (uint8_t)o;
+        gc_mstk_hi[gc_msp++] = (uint8_t)(o >> 8);
+    } else {
+        gc_movf = 1;
+    }
 }
 
+/* mark what o's handle fields point at. All three are read before any
+   is marked: push_mark maps other banks. */
 static void trace_fields(obj o)
 {
     volatile uint8_t *p = hraw_map(o);
-    uint8_t m = trace_mask[HPL(p, P_TAG) & 0x7F];
+    uint8_t m = gc_trace_mask[HPL(p, P_TAG) & 0x7F];
     obj a = hraw_16(p, P_ALO), b = hraw_16(p, P_BLO), c = hraw_16(p, P_CLO);
     if (m & 1) push_mark(a);
     if (m & 2) push_mark(b);
     if (m & 4) push_mark(c);
 }
 
+/* follow the fields of everything on the mark stack, until it is empty */
 static void drain(void)
 {
-    while (msp)
-        trace_fields(mstk[--msp]);
+    while (gc_msp) {
+        --gc_msp;
+        trace_fields((obj)(gc_mstk_lo[gc_msp] | gc_mstk_hi[gc_msp] << 8));
+    }
 }
+#endif
 
 void gc_mark(obj o)
 {
@@ -310,11 +349,11 @@ void gc_unmark(obj o)
 
 static void finish_overflow(void)
 {
-    while (movf) {
-        movf = false;
+    while (gc_movf) {
+        gc_movf = 0;
         for (uint16_t h = FIRST_NODE; h < heap_n; ++h) {
             uint8_t t = HPL(hraw_map(h), P_TAG);
-            if ((t & 0x80) && trace_mask[t & 0x7F]) {
+            if ((t & 0x80) && gc_trace_mask[t & 0x7F]) {
                 trace_fields(h);
                 drain();
             }

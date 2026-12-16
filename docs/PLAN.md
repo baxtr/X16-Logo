@@ -448,9 +448,16 @@ another language (see §11, Forth), and free of GC interactions.
           2,795,600 → 995,300 instructions; ~16 a node for the sweep
           (now ~half), the mark ~430,000 for a small workspace.
           tmp/step9/gcbench.lg at real speed: 8.84 s → 5.77 s.
-        - [ ] Next: the mark in assembly (it grows with live data);
-          then a sweep spread over frames, a bank per frame
-          (~8 ms each), if the remaining pause still shows in games.
+        - [x] The mark in assembly (raw_x16.s heap_push_mark,
+          heap_trace_fields, heap_drain; heap.c's C versions are the
+          host's and the specification). A small workspace's mark
+          ~430,000 → ~185,000 instructions; a collection 995,300 →
+          840,900. Checked: NODES after RECYCLE identical to the C
+          mark's through mark-stack overflow, deep nesting, arrays,
+          property lists (tmp/step9/markcheck.lg).
+        - [ ] Later, if the pause still shows in games: the sweep
+          (now ~60% of a collection, fixed by heap size) spread over
+          frames, a bank per frame (~8 ms each).
 
 ## 9. Development environment
 
