@@ -6,6 +6,50 @@ pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next:
 
 ## Resume here
 
+**Open proposals, 2026-12-16 (awaiting Tim's answers; pick up later).**
+
+*TOWARDS.* UCBLogo's `TOWARDS [x y]` outputs the heading from the
+turtle to a point (probed: `towards [10 10]` from home is 45; towards
+its own position is 0; `towards "a` is "towards doesn't like a as
+input"). Small and standard. Proposed extensions for games:
+1. `TOWARDS n`: a turtle number (`SETH TOWARDS 2`); a number can't be
+   mistaken for an [x y] list. MicroWorlds-style Logos take turtle
+   names here.
+2. `DISTANCE [x y]` and `DISTANCE n`: not in UCBLogo, in LCSI's Logos;
+   games need it constantly (examples/check/duel.lg computes it by hand).
+3. With several turtles told, both answer for the first (as POS does).
+4. Aiming ahead of a moving target (lead / intercept) as a library
+   procedure, `LEAD`, rather than a primitive.
+Recommendation: TOWARDS with the extension, plus DISTANCE; LEAD in the
+library. Question for Tim: standard only, or with turtle numbers and
+DISTANCE?
+
+*Duel 2: a special weapon or defence per ship* (Tim: "like Star
+Control"; an original roster, each with the torpedo plus one special,
+paid for from a recharging battery; players pick ships first):
+- Seeker: homing missile, re-aimed each tick (TOWARDS, SETSPEED).
+- Warden: shield bubble, hits ignored for 1.5 s (PUTSH shape, a flag).
+- Mason: lays mines that drift in orbit, explode on contact (extra
+  turtles, WHEN [touching]).
+- Phantom: cloak, invisible and trail-free for 3 s (HT, PU, TIMER).
+- Gale: a pulse that shoves the enemy away, gravity reversed
+  (DISTANCE, the duel's gravity with the sign flipped).
+- Lancer: blinks a short way forward (SETPOS, a flash of dots).
+Limits: 32 turtles (2 mines per Mason); 16 handlers (use [touching n]
+per ship and work out the attacker in the handler); per-tick work tiny
+(the missile re-aims a few times a second).
+Proposed: keep examples/duel.lg as the simple teaching example, and
+make "duel 2" the advanced version (ship choice, specials, later exact
+orbits from the orbits showcase): simple duel -> orbits showcase ->
+duel 2. Questions for Tim: (1) TOWARDS as above? (2) these six ships,
+or his own designs? (3) duel 2 as a separate advanced example? (4)
+duel 2 before or after the orbits showcase?
+
+*City builder* (proposed earlier the same day; also awaiting answers):
+setting (modern, retro-future, island), map 64x64 or 128x128, option B
+(the 16-colour tile layer) as its first step, how live it runs, teaching
+capstone or showcase, small general helper commands if Logo is too slow.
+
 **Done 2026-12-16: Step 9d, WHEN handlers** (PLAN.md 9d). As built,
 with two changes from the design below: WAIT is a machine loop
 (K_WAIT), not a primitive that runs handlers itself (nesting machine()
