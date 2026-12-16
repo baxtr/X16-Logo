@@ -5,6 +5,7 @@
  * GFX_HIRES (640x480x2) is hal/hires.c, shared with the host; the
  * display set-up for both is x16/screen.c.
  */
+#include "core/bank.h"
 #include "hal/hal.h"
 #include "services/motion.h"
 #include "hal/hires.h"
@@ -38,8 +39,8 @@ static inline uint32_t pixel_addr(uint16_t x, uint8_t y)
    resident stubs map bank 15 and put the caller's bank back (core/bank.h
    rule 3). */
 #define HIRES_BANK 15   /* BANK_HIRES (core/bank.h) */
-#define HI_IN  uint8_t saved_ = RAM_BANK; RAM_BANK = HIRES_BANK
-#define HI_OUT RAM_BANK = saved_
+#define HI_IN  bank_enter(HIRES_BANK)
+#define HI_OUT bank_leave()
 static __attribute__((noinline)) void hi_clear(uint8_t c) { HI_IN; hires_clear(c); HI_OUT; }
 static __attribute__((noinline)) uint8_t hi_read(int16_t x, int16_t y)
 {
@@ -338,8 +339,10 @@ void spr_shutdown_x16(void)
 __attribute__((noinline))   /* switches banks: must stay resident (core/bank.h) */
 void spr_load_images(uint8_t bank)
 {
-    uint8_t saved = RAM_BANK;
-    RAM_BANK = bank;
+#if defined(LOGO_SELFTEST)
+    (void)bank;
+#else
+    bank_enter(bank);
     /* the turtle's images, then (at i == the turtle's size) the
        triangle's, which go to their own place */
     const uint8_t *src = (const uint8_t *)0xA000;
@@ -349,8 +352,9 @@ void spr_load_images(uint8_t bank)
             vera_addr0(VRAM_TRIANGLE, VERA_INC_1);
         VERA.data0 = src[i];
     }
-    RAM_BANK = saved;
+    bank_leave();
     spr_4bpp = true;
+#endif
 }
 
 void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px)

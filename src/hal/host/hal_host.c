@@ -358,11 +358,13 @@ void motion_irq_start(void) {}   /* the host moves turtles in WAIT */
 /* ---- banked RAM ------------------------------------------------------ */
 uint16_t mem_bank_count(void) { return bank_count; }
 
-bool hal_load_code(uint8_t first, uint8_t n)
+bool hal_load_code(void) { return true; /* host code is not banked */ }
+
+bool hal_load_bank(uint8_t bank, uint8_t phys)
 {
-    (void)first;
-    (void)n;
-    return true;   /* host code is not banked */
+    (void)bank;
+    (void)phys;
+    return true;
 }
 
 void mem_bank_set(uint8_t bank)

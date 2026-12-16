@@ -9,7 +9,7 @@
 #define NORETURN __attribute__((noreturn))
 
 extern jmp_buf err_jmp;
-extern uint8_t err_bank;   /* code bank to map before jumping to err_jmp */
+extern uint16_t err_bank;  /* logical bank + bank_stack depth to restore before longjmp */
 extern char err_msg[];
 
 /* About the error being raised, for CATCH "ERROR and ERROR (repl.c):

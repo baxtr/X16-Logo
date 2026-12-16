@@ -648,7 +648,7 @@ obj p_save(void)
     if (h < 0)
         err_cant_open(name);
     jmp_buf outer;
-    uint8_t outer_bank = err_bank;
+    uint16_t outer_bank = err_bank;
     memcpy(outer, err_jmp, sizeof outer);
     if (setjmp(err_jmp)) {
         con_output = -1;
@@ -657,7 +657,7 @@ obj p_save(void)
         err_bank = outer_bank;
         err_rejump();   /* maps the outer handler's bank: not this one */
     }
-    err_bank = mem_bank_get();
+    err_bank = BANK_STATE();
     obj c = contents(true, true, true, false);
     PROTECT(c);
     con_output = h;

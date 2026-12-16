@@ -40,7 +40,7 @@ VERA_ADDR_H = $9F22
 VERA_DATA0  = $9F23
 VERA_ISR    = $9F27
 RAM_BANK    = $00
-MOTION_BANK = 5                 ; services/motion.h
+MOTION_BANK = 1                 ; services/motion.h (PINNED_BANK)
 
 ; golden RAM (src/core/memmap.h); C reads and writes these directly
         .globl mt_on, mt_any, mt_waitonly, mt_inwait, ev_on, ev_logo, ev_any
@@ -118,7 +118,7 @@ EVK_CLICK  = 5
         .section .bank5.images,"a",@progbits
         .incbin "assets/sprites/TURTLES.BIN"
 
-        .section .bank5.text.motion,"ax",@progbits
+        .section .bankpin.text.motion,"ax",@progbits
 
 ; void motion_task(void): one frame of motion, from vs_irq.
         .globl motion_task

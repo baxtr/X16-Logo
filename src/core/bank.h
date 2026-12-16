@@ -46,8 +46,7 @@
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding; numbers to/from text */
 #define BANK_DEFINE 9   /* defining procedures (core/procdef.c) */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
-#define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
-#define BANK_VSYNC 11   /* the 60 Hz dispatcher and its tasks (x16/vsync.s) */
+#define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL, editor */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
 #define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL */
 #define BANK_SETUP 13   /* start-up after the banks load (core/setup.c) */
@@ -99,23 +98,64 @@
    did once in the test build only). */
 #define BANKED_ENTRY __attribute__((noinline))
 
-#if defined(HAL_X16)
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+extern uint8_t bank_cur;        /* active logical code bank (0 = resident) */
+extern uint8_t bank_bsp;        /* depth of bank_stack[] */
+void bank_cache_init(void);
+
+static inline void bank_enter(uint8_t b)
+{
+    uint8_t y = b;
+    __asm__ volatile("jsr bank_enter_asm" : "+y"(y));
+}
+
+static inline void bank_leave(void)
+{
+    uint8_t y;
+    __asm__ volatile("jsr bank_leave_asm" : "=y"(y));
+}
+
+static inline void bank_map(uint8_t b)
+{
+    uint8_t y = b;
+    __asm__ volatile("jsr bank_map_asm" : "+y"(y));
+}
+
+static inline uint16_t bank_state_save(void)
+{
+    return (uint16_t)bank_cur | ((uint16_t)bank_bsp << 8);
+}
+
+static inline void bank_state_restore(uint16_t st)
+{
+    bank_bsp = (uint8_t)(st >> 8);
+    bank_map((uint8_t)st);
+}
+
+#define BANK_STATE()          bank_state_save()
+#define BANK_RESTORE_STATE(s) bank_state_restore(s)
+#define BANK_SUSPEND()        bank_enter(0)
+#define BANK_RESUME()         bank_leave()
+
 #define FAR(bank, expr)                                                       \
     ({                                                                        \
-        uint8_t far_saved_ = mem_bank_get();                                  \
-        mem_bank_set(bank);                                                   \
+        bank_enter(bank);                                                     \
         __auto_type far_result_ = (expr);                                     \
-        mem_bank_set(far_saved_);                                             \
+        bank_leave();                                                         \
         far_result_;                                                          \
     })
 #define FARV(bank, stmt)                                                      \
     do {                                                                      \
-        uint8_t far_saved_ = mem_bank_get();                                  \
-        mem_bank_set(bank);                                                   \
+        bank_enter(bank);                                                     \
         stmt;                                                                 \
-        mem_bank_set(far_saved_);                                             \
+        bank_leave();                                                         \
     } while (0)
 #else
+static inline void bank_cache_init(void) {}
+#define BANK_STATE()          (0u)
+#define BANK_RESTORE_STATE(s) ((void)(s))
+#define BANK_SUSPEND()        ((void)0)
+#define BANK_RESUME()         ((void)0)
 #define FAR(bank, expr) (expr)
 #define FARV(bank, stmt) stmt
 #endif

@@ -24,13 +24,14 @@
 #define PBUF         0x0700
 
 /* bank 0: KERNAL */
-#define CODE_BANK0     1    /* code banks 1-17 (see bank.h), from LOGO.BNK */
-#define CODE_BANKS_MAX 17   /* 17 since Step 9 (motion, WHEN): +16 KB */
-#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 18 */
-#define STACK_BANKS    8    /* evaluator stack: up to 32512 entries      */
-#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 26 */
-#define HEAP_BANKS_MAX 32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
-#define HEAP_BANKS_MIN 8
-#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 34 = 272 KB (every X16 has 512 KB) */
+#define PINNED_BANK      1    /* runtime tables (motion, WHEN, tiles, turtles) + VSYNC IRQ tasks */
+#define CACHE_BANK0      2    /* demand-paged LRU cache slots for code banks 1..CODE_BANKS */
+#define CACHE_BANKS      3    /* 3 x 8 KB = 24 KB code cache */
+#define STACK_BANK0      (CACHE_BANK0 + CACHE_BANKS)       /* 5 */
+#define STACK_BANKS_MIN  3    /* minimum evaluator stack: 3 banks (24 KB, 12032 entries) */
+#define STACK_BANKS_MAX  7    /* full evaluator stack: 7 banks (56 KB, 28416 entries) */
+#define HEAP_BANKS_MAX   32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
+#define HEAP_BANKS_MIN   4    /* 4 x 1024 = 4096 nodes (~2500 free after startup) */
+#define MIN_BANKS        (STACK_BANK0 + STACK_BANKS_MIN + HEAP_BANKS_MIN) /* 12 = 96 KB */
 
 #endif

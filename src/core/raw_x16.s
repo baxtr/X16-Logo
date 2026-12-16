@@ -240,7 +240,7 @@ sraw_set:
         .globl sraw_push
 sraw_push:
         ldy mos8(stack_sp+1)
-        cpy #$7F                ; sp >= STACK_MAX ($7F00)?
+        cpy mos8(stack_max_hi)  ; sp >= STACK_MAX?
         bcs 1f                  ;   yes: overflow
         sta mos8(__rc2)         ; v becomes sraw_set's second argument
         stx mos8(__rc3)

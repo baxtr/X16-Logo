@@ -9,7 +9,7 @@
 #include "prims/prims.h"
 
 jmp_buf err_jmp;
-uint8_t err_bank;
+uint16_t err_bank;
 
 #define ERR_MAX 120
 char err_msg[ERR_MAX + 1];
@@ -64,7 +64,7 @@ void err_throw(void) { err_throw_at(eval_current_proc()); }
 
 void err_rejump(void)
 {
-    mem_bank_set(err_bank);
+    BANK_RESTORE_STATE(err_bank);
     longjmp(err_jmp, 1);
 }
 
@@ -79,7 +79,7 @@ void err_throw_at(obj where)
         err_procref(where);
     }
     /* the handler is in banked code (the REPL): map it in first */
-    mem_bank_set(err_bank);
+    BANK_RESTORE_STATE(err_bank);
     longjmp(err_jmp, 1);
 }
 

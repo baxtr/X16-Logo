@@ -14,12 +14,14 @@
 #include "core/obj.h"
 #include "hal/hal.h"
 
-#define STACK_MAX 0x7F00u  /* entries; saved indices fit in a fixnum (see stack_enc) */
+#define STACK_MAX ((uint16_t)stack_max_hi << 8)
 
 /* number of entries in use; linker name stack_sp, since "sp" is a
    register name to the assembler (core/raw_x16.s uses it) */
 extern uint16_t sp __asm__("stack_sp");
 extern uint8_t  stack_bank0;
+extern uint8_t  stack_banks;
+extern uint8_t  stack_max_hi;
 
 /* Stack indices kept on the stack itself (saved fp, rp, xp) are fixnums,
    so the GC can scan the stack blindly. Using the whole fixnum range
@@ -32,7 +34,7 @@ static inline uint16_t stack_dec(obj o)
     return v == FIX_MAX ? 0xFFFFu : (uint16_t)(v + 16384);
 }
 
-void stack_init(uint8_t first_bank);
+void stack_init(uint8_t first_bank, uint8_t nbanks);
 void spush(obj v);
 obj  spop(void);
 obj  sget(uint16_t i);

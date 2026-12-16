@@ -19,13 +19,18 @@ int8_t logo_init(void)
     uint16_t banks = mem_bank_count();
     if (banks < MIN_BANKS)
         return LOGO_INIT_NO_MEMORY;
-    if (!hal_load_code(CODE_BANK0, CODE_BANKS))
+    bank_cache_init();
+    if (!hal_load_code())
         return LOGO_INIT_NO_CODE;
-    uint16_t heap_banks = banks - HEAP_BANK0;
+    uint8_t sb = banks >= (STACK_BANK0 + STACK_BANKS_MAX + HEAP_BANKS_MIN)
+                     ? STACK_BANKS_MAX
+                     : STACK_BANKS_MIN;
+    uint8_t hb0 = (uint8_t)(STACK_BANK0 + sb);
+    uint16_t heap_banks = banks - hb0;
     if (heap_banks > HEAP_BANKS_MAX)
         heap_banks = HEAP_BANKS_MAX;
-    heap_init(HEAP_BANK0, (uint8_t)heap_banks);
-    stack_init(STACK_BANK0);
+    heap_init(hb0, (uint8_t)heap_banks);
+    stack_init(STACK_BANK0, sb);
     logo_setup();   /* the rest, from a code bank (setup.c) */
     return LOGO_INIT_OK;
 }

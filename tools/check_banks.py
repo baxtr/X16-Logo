@@ -35,8 +35,7 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            "motion_set", "motion_screen", "motion_stop_all", "motion_drain", "motion_irq_start",
            "turtle_aim", "turtle_trail", "turtle_line", "turtle_motion_push",
            "when_poll", "when_take", "tiles_redraw",
-           "vs_irq",  # vs_irq: the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
-           "motion_task"}  # bank 5; vs_irq maps the bank first (x16/motion.s)
+           "vs_irq", "vs_install"}  # vs_irq/vs_install: resident wrappers into .bankpin
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 
@@ -92,10 +91,9 @@ def main():
         if m:
             func = m.group(2)
             continue
-        # bank 5 starts with the turtle images (data, before its first
-        # function: x16/motion.s); bytes there that disassemble as code
-        # aren't code
-        if section == ".bank5" and func in (None, ".bank5"):
+        # bank 5 starts with the turtle images and bankpin starts with
+        # $1400 zero bytes for runtime tables (data before the first function)
+        if section in (".bank5", ".bankpin") and func in (None, section):
             continue
         if section and section.startswith(".bank") and BANKWRITE.match(line):
             problems.append(f"{section} {func}: writes RAM_BANK ($00): {line.strip()}")

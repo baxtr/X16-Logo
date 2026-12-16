@@ -78,10 +78,11 @@ $(X16_PRG): $(ALL_DEPS) $(LIB_FILES)
 	@# the linker's .elf side file has been seen to read back as all zeros
 	@# later on macOS's exFAT driver; keep a plain copy for the tools
 	@cp $@.elf $(X16_DIR)/LOGO.elf
+	@$(OBJCOPY) -O binary --only-section=.bankpin $(X16_DIR)/LOGO.elf $(X16_DIR)/bankpin.bin
 	@for b in $(X16_BANKS); do \
 		$(OBJCOPY) -O binary --only-section=.bank$$b $(X16_DIR)/LOGO.elf $(X16_DIR)/bank$$b.bin; done
 	@printf 'LOGO.PRG: %s bytes (low RAM limit 38655)\n' "$$(wc -c < $@ | tr -d ' ')"
-	@python3 tools/pack_banks.py $(X16_BNK) 1 $(X16_BNK_IMAGES)
+	@python3 tools/pack_banks.py $(X16_BNK) $(X16_DIR)/BANKS $(X16_DIR)/bankpin.bin $(X16_BNK_IMAGES)
 	@# the Logo library goes next to LOGO.PRG (LOGOLIB/NAME.LG)
 	@mkdir -p $(X16_DIR)/LOGOLIB
 	@$(if $(LIB_FILES),cp $(LIB_FILES) $(X16_DIR)/LOGOLIB/)
@@ -131,7 +132,7 @@ $(X16_DIR)/LOGO.CRT: $(X16_PRG) $(X16_BNK) $(LIB_FILES) src/hal/x16/cart/boot.s 
                      src/hal/x16/cart/cart.ld tools/make_cart.py
 	$(X16_CC) -nostdlib -nostartfiles -Wl,-e,0 -T src/hal/x16/cart/cart.ld \
 		-o $(X16_CART_BOOT) src/hal/x16/cart/boot.s
-	@python3 tools/make_cart.py $(LLVM_MOS)/bin/llvm-nm $(X16_DIR)/LOGO.elf $(X16_CART_BOOT) $(X16_PRG) $(X16_BNK) \
+	@python3 tools/make_cart.py $(LLVM_MOS)/bin/llvm-nm $(X16_DIR)/LOGO.elf $(X16_CART_BOOT) $(X16_PRG) $(X16_DIR)/BANKS/PIN $(X16_BNK) \
 		$(X16_DIR)/LOGO.BIN $@ $(LIB_FILES) $(CART_EXTRA_LIB)
 
 # run the cartridge with no files: a folder of its own as the SD card

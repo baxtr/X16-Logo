@@ -25,10 +25,8 @@
 
 #if defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 #define BANKED
-#define BANKED_DATA
 #else
 #define BANKED __attribute__((section(".bank15.text"), noinline))
-#define BANKED_DATA __attribute__((section(".bank15.data")))
 /* string constants too: only the banked code uses them */
 #pragma clang section rodata = ".bank15.rodata"
 #endif
@@ -66,7 +64,7 @@ uint8_t cart_get(struct cart_pos *p);
 static struct cart_file {
     struct cart_pos at;
     uint16_t left;
-} cart[HAL_FILES] BANKED_DATA;
+} cart[HAL_FILES];
 
 static BANKED uint8_t upper(uint8_t c) { return c >= 'a' && c <= 'z' ? (uint8_t)(c - 32) : c; }
 

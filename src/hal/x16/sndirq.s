@@ -37,7 +37,7 @@ bgq_tail  = $0451               ; next free entry (C's)
 bg_ticks  = $0452               ; [2] ticks left of the note playing
 bg_busy   = $0454               ; 1 while a queued note is playing
 
-        .section .bank11.text.sndirq,"ax",@progbits
+        .section .bankpin.text.sndirq,"ax",@progbits
 
 ; snd_task_reset: an empty queue, nothing playing (vs_install, with
 ; interrupts off). Uses nothing but memory.

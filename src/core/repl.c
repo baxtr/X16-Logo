@@ -279,7 +279,7 @@ static obj read_file(int8_t h, bool load, const char *name)
     lb_init(&run);
     PROTECT(run.head);
     jmp_buf outer;
-    uint8_t outer_bank = err_bank;
+    uint16_t outer_bank = err_bank;
     memcpy(outer, err_jmp, sizeof outer);
     if (setjmp(err_jmp)) {
         hal_fclose(h);
@@ -288,7 +288,7 @@ static obj read_file(int8_t h, bool load, const char *name)
         err_bank = outer_bank;
         err_rejump();   /* maps the outer handler's bank (bank.h) */
     }
-    err_bank = mem_bank_get();
+    err_bank = BANK_STATE();
     in_file = h;
     loading = load;
     obj toks = NIL;
@@ -387,7 +387,7 @@ BANKED_ENTRY obj p_dotedit(void)
         x = ed_last;
     else
         ed_last = x;
-    if (sp >= (uint16_t)(STACK_BANKS - ED_BANKS) * 4096u)
+    if (sp >= (uint16_t)(stack_banks - ED_BANKS) * 4096u)
         err_simple(2, BSTR("Not enough room to edit here"));
     edbuf_open();
     con_output = CON_TO_EDITOR;   /* the REPL puts it back after an error */
@@ -406,7 +406,7 @@ BANKED_ENTRY obj p_dotedit(void)
         }
         edit_rewind();
         jmp_buf outer;
-        uint8_t outer_bank = err_bank;
+        uint16_t outer_bank = err_bank;
         uint8_t depth = gc_protect_depth();
         uint16_t sp0 = sp;   /* the reader keeps unfinished lists there */
         memcpy(outer, err_jmp, sizeof outer);
@@ -420,7 +420,7 @@ BANKED_ENTRY obj p_dotedit(void)
             msg = err_msg;
             continue;
         }
-        err_bank = mem_bank_get();
+        err_bank = BANK_STATE();
         load_verbose = false;   /* the editor's text: nothing to report */
         obj run = read_file(IN_EDITOR, true, "");
         memcpy(err_jmp, outer, sizeof outer);
@@ -556,7 +556,7 @@ BANKED_ENTRY void repl_run_impl(void)
         banner();
 
     /* errors longjmp back here; this bank must be mapped when they do */
-    err_bank = mem_bank_get();
+    err_bank = BANK_STATE();
     for (;;) {
         if (setjmp(err_jmp)) {
             /* error: message is in err_msg. Inside CATCH "ERROR the

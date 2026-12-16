@@ -26,7 +26,7 @@ ms_cx     = $0478               ; [2] where it was
 ms_cy     = $047A               ; [2]
 ms_clicks = $0490               ; presses so far, for WHEN [click]
 
-        .section .bank11.text.mouseirq,"ax",@progbits
+        .section .bankpin.text.mouseirq,"ax",@progbits
 
 ; mouse_task_reset: no press remembered (vs_install, interrupts off).
         .globl mouse_task_reset

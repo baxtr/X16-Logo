@@ -55,16 +55,15 @@ void prims_init(void)
 const char *prim_name(uint16_t i)
 {
     static char name[PRIM_NAME_MAX + 1];
-#if defined(HAL_X16)
-    uint8_t saved = mem_bank_get();
-    mem_bank_set(BANK_NAMES);
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+    bank_enter(BANK_NAMES);
 #endif
     const char *s = (const char *)&prim_names + prims[i].name;
     uint8_t k = 0;
     while ((name[k] = s[k]) != 0)
         ++k;
-#if defined(HAL_X16)
-    mem_bank_set(saved);
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+    bank_leave();
 #endif
     return name;
 }

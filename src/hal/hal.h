@@ -175,9 +175,12 @@ uint32_t hal_ticks(void);
  */
 #define BANK_SIZE 0x2000u
 uint16_t mem_bank_count(void);    /* total banks, incl. bank 0 (64..256) */
-/* Load the banked code image (LOGO.BNK) into banks first..first+n-1 and
-   check each bank's signature. Always true on the host. */
-bool     hal_load_code(uint8_t first, uint8_t n);
+/* Initialise code bank loading (load PINNED_BANK and check its signature,
+   or read the cartridge header). Always true on the host. */
+bool     hal_load_code(void);
+/* Load one 8 KB bank (0 = PINNED_BANK, 1..CODE_BANKS = code bank) into
+   physical RAM bank phys and check its 4-byte signature. */
+bool     hal_load_bank(uint8_t bank, uint8_t phys);
 void     mem_bank_set(uint8_t bank);
 uint8_t  mem_bank_get(void);
 

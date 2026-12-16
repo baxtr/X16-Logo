@@ -6,6 +6,7 @@
 #include "hal/hal.h"
 #include "vera.h"
 #include "core/bank.h"
+#include "core/memmap.h"
 #include "services/motion.h"
 
 void spr_init_x16(void);    /* gfx.c */
@@ -74,20 +75,36 @@ void x16_frame(void)
 #endif
 }
 
-/* the KERNAL's jiffy clock (60ths; back to 0 after 24 hours) */
+/* the KERNAL's jiffy clock (60ths; back to 0 after 24 hours). In test
+   builds (mt_waitonly), count waited frames so WAIT/TIMER stay in exact
+   1:1 sync with motion_task regardless of bank-load or handler duration,
+   matching hal_host.c. */
+#if defined(LOGO_TEST_FILE) && !defined(LOGO_MOTION_LIVE)
+static uint32_t test_ticks;
+uint32_t hal_ticks(void) { return test_ticks; }
+#else
 uint32_t hal_ticks(void) { return cx16_k_rdtim() & 0xFFFFFFUL; }
+#endif
 
 void hal_wait_ticks(uint16_t ticks)
 {
-    mt_inwait = 1;   /* the test build moves turtles only now (motion.h) */
-    while (ticks--)
-        x16_frame();
-    mt_inwait = 0;
+    while (ticks--) {
+        mt_inwait = 1;   /* the test build moves turtles only on this VSYNC */
+        waitvsync();
+        mt_inwait = 0;
+#if defined(LOGO_TEST_FILE) && !defined(LOGO_MOTION_LIVE)
+        ++test_ticks;
+#endif
+#if !defined(LOGO_SELFTEST)
+        if (mt_any)
+            motion_drain();
+#endif
+    }
 }
 
 /* turtle motion's start (services/motion.c): the dispatcher in, which
-   runs the motion task (x16/motion.s) */
-__attribute__((noinline)) void motion_irq_start(void) { FARV(BANK_VSYNC, vs_install()); }
+   runs the motion task (x16/motion.s in PINNED_BANK) */
+void motion_irq_start(void) { vs_install(); }
 
 /* ---- banked RAM ------------------------------------------------------ */
 uint16_t mem_bank_count(void) { return get_numbanks(); }
@@ -97,35 +114,64 @@ uint8_t  mem_bank_get(void) { return RAM_BANK; }
 #define BANK_SIG ((volatile uint8_t *)0xBFFC)   /* "LG", bank#, 0x5A */
 
 /* 'D' in LOGO.PRG as built; tools/make_cart.py makes it 'C' in the
-   cartridge's copy, whose boot code (cart/boot.s) has already put
-   LOGO.BNK in the banks. (Initialised, so it's in the PRG's image, and
-   volatile, so the compiler doesn't take it as always 'D'.) */
+   cartridge's copy, whose boot code (cart/boot.s) has already loaded
+   PINNED_BANK and keeps LOGO.BNK in cartridge ROM for demand paging. */
 __attribute__((used)) volatile char hal_code_source = 'D';
+bool hal_code_ready;
+static uint8_t cart_bnk0;   /* starting cartridge ROM bank of LOGO.BNK */
 
-bool hal_load_code(uint8_t first, uint8_t n)
+uint8_t cart_hdr_bnk(void);                                    /* cartbank.s */
+void    cart_copy_bank(uint16_t rom_and_hi, uint8_t ram_bank); /* cartbank.s */
+
+static bool check_bank_sig(uint8_t b)
+{
+    return BANK_SIG[0] == 'L' && BANK_SIG[1] == 'G' &&
+           BANK_SIG[2] == b && BANK_SIG[3] == 0x5A;
+}
+
+bool hal_load_bank(uint8_t b, uint8_t phys)
 {
     uint8_t saved = RAM_BANK;
-    if (hal_code_source != 'C') {
-        for (uint8_t i = 0; i < n; ++i) {   /* forget any earlier image */
-            RAM_BANK = (uint8_t)(first + i);
-            BANK_SIG[0] = 0;
+    RAM_BANK = phys;
+    BANK_SIG[0] = 0;
+    if (hal_code_source == 'C' && b > 0) {
+        uint8_t idx = (uint8_t)(b - 1);
+        uint8_t rbank = (uint8_t)(cart_bnk0 + (idx >> 1));
+        uint8_t shi = (idx & 1) ? 0xE0 : 0xC0;
+        cart_copy_bank((uint16_t)(rbank | ((uint16_t)shi << 8)), phys);
+    } else {
+        static char bname[10] = "BANKS/B00";
+        if (b == 0) {
+            cbm_k_setnam("BANKS/PIN");
+        } else {
+            bname[7] = (char)('0' + b / 10);
+            bname[8] = (char)('0' + b % 10);
+            cbm_k_setnam(bname);
         }
-        /* headerless load (secondary address 2) to $A000; the KERNAL
-           moves on to the next bank each time it passes $BFFF */
-        cbm_k_setnam("LOGO.BNK");
         cbm_k_setlfs(1, 8, 2);
-        RAM_BANK = first;
+        RAM_BANK = phys;
         cbm_k_load(0, (void *)0xA000);
     }
+    RAM_BANK = phys;
+    bool ok = check_bank_sig(b);
+    RAM_BANK = saved;
+    return ok;
+}
 
-    bool ok = true;
-    for (uint8_t i = 0; i < n; ++i) {
-        RAM_BANK = (uint8_t)(first + i);
-        if (BANK_SIG[0] != 'L' || BANK_SIG[1] != 'G' || BANK_SIG[2] != first + i ||
-            BANK_SIG[3] != 0x5A)
-            ok = false;
+bool hal_load_code(void)
+{
+    uint8_t saved = RAM_BANK;
+    bool ok;
+    if (hal_code_source == 'C') {
+        cart_bnk0 = cart_hdr_bnk();
+        RAM_BANK = PINNED_BANK;
+        ok = check_bank_sig(0);
+    } else {
+        ok = hal_load_bank(0, PINNED_BANK);
     }
     RAM_BANK = saved;
+    if (ok)
+        hal_code_ready = true;
     return ok;
 }
 

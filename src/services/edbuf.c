@@ -18,6 +18,7 @@
  * (PO, while EDIT fills the buffer) be typed into the text.
  */
 #include "core/memmap.h"
+#include "core/stack.h"
 #include "hal/hal.h"
 #include "services/edbuf.h"
 
@@ -48,7 +49,7 @@ __attribute__((noinline)) void eb_set(uint16_t i, uint8_t c)
 
 void edbuf_open(void)
 {
-    ed_bank0 = STACK_BANK0 + STACK_BANKS - ED_BANKS;
+    ed_bank0 = (uint8_t)(STACK_BANK0 + stack_banks - ED_BANKS);
     ed_gs = 0;
     ed_ge = ED_SIZE;
 }

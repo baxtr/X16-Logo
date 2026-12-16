@@ -22,6 +22,8 @@ __attribute__((noinline)) void mouse_start(void)
     FARV(BANK_SOUND, mouse_start_x16());
 }
 
+extern bool hal_code_ready;
+
 /* noinline: a FAR wrapper (bank.h rule 2), so it stays out of main */
 __attribute__((noinline)) void snd_shutdown_x16(void)
 {
@@ -30,5 +32,10 @@ __attribute__((noinline)) void snd_shutdown_x16(void)
         cx16_k_mouse_config(0, 0, 0);
     }
     vs_remove();   /* the dispatcher, if installed */
-    FARV(BANK_SOUND, snd_all_off());
+#if defined(LOGO_SELFTEST)
+    snd_all_off();
+#else
+    if (hal_code_ready)
+        FARV(BANK_SOUND, snd_all_off());
+#endif
 }

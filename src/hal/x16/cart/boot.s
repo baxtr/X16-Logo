@@ -24,9 +24,9 @@
 ; The header below, at fixed places, is filled in by make_cart.py;
 ; ../file.c reads the library's place from it (CART_HDR_* there).
 
-ROM_BANK  = $01
-RAM_BANK  = $00
-CODE_BANK0 = 1                  ; memmap.h: the code banks start at 1
+ROM_BANK    = $01
+RAM_BANK    = $00
+PINNED_BANK = 1                 ; memmap.h: pinned RAM bank 1 (IRQ + tables)
 
 ; Zero page used while copying: BASIC's area ($22-$7F), unused at this
 ; point (BASIC hasn't started) and set up again by the program.
@@ -34,9 +34,9 @@ SRC       = $22                 ; [2] where in the cartridge bank
 DST       = $24                 ; [2] where in RAM
 SBANK     = $26                 ; the cartridge bank
 PAGES     = $27                 ; [2] pages left to copy
-BNK_BANK  = $29                 ; LOGO.BNK's place and size, copied
-BNK_SRC   = $2A                 ; [2] from the header while bank 32
-BNK_PAGES = $2C                 ; [2] is still mapped
+PIN_BANK  = $29                 ; PIN.BIN's place and size, copied
+PIN_SRC   = $2A                 ; [2] from the header while bank 32
+PIN_PAGES = $2C                 ; [1] is still mapped (always 32 = 8 KB)
 ENTRY     = $2E                 ; [2] the program's start (_start)
 
         .section .boot,"ax",@progbits
@@ -45,14 +45,14 @@ ENTRY     = $2E                 ; [2] the program's start (_start)
         .ascii "CX16"
         jmp boot                ; $C004
 
-; $C007: the header (make_cart.py; ../file.c)
+; $C007: the header (make_cart.py; ../file.c; ../cartbank.s)
         .ascii "LOGO"           ; $C007 what this cartridge is
-        .byte 1                 ; $C00B header version
-hdr_prg:                        ; $C00C LOGO.PRG: bank, address, pages
+        .byte 2                 ; $C00B header version (2: demand-paged code)
+hdr_prg:                        ; $C00C LOGO.PRG: bank, address(2), pages(2)
         .byte 0, 0, 0, 0, 0
-hdr_bnk:                        ; $C011 LOGO.BNK: bank, address, pages
+hdr_pin:                        ; $C011 PIN: bank, addr(2), bnk_rom_bank(1), pin_pages(1)
         .byte 0, 0, 0, 0, 0
-hdr_lib:                        ; $C016 the library directory: address, bank
+hdr_lib:                        ; $C016 the library directory: address(2), bank(1)
         .byte 0, 0, 0           ; (file.c's struct cart_pos)
 hdr_entry:                      ; $C019 _start
         .byte 0, 0
@@ -76,11 +76,14 @@ boot:
         sta PAGES
         lda hdr_prg+4
         sta PAGES+1
-        ldx #4                  ; ... and the BNK's, for later
-1:      lda hdr_bnk,x
-        sta BNK_BANK,x
-        dex
-        bpl 1b
+        lda hdr_pin             ; ... and PIN.BIN's (bank 1 = 8 KB)
+        sta PIN_BANK
+        lda hdr_pin+1
+        sta PIN_SRC
+        lda hdr_pin+2
+        sta PIN_SRC+1
+        lda hdr_pin+4
+        sta PIN_PAGES
         lda hdr_entry
         sta ENTRY
         lda hdr_entry+1
@@ -100,20 +103,19 @@ no_irq:
         .section .copier,"ax",@progbits
 copier:
         jsr copy                ; LOGO.PRG
-        lda BNK_BANK            ; LOGO.BNK into RAM banks 1-17
+        lda PIN_BANK            ; PIN.BIN into RAM bank 1 (PINNED_BANK)
         sta SBANK
-        lda BNK_SRC
+        lda PIN_SRC
         sta SRC
-        lda BNK_SRC+1
+        lda PIN_SRC+1
         sta SRC+1
-        lda BNK_PAGES
+        lda PIN_PAGES
         sta PAGES
-        lda BNK_PAGES+1
-        sta PAGES+1
+        stz PAGES+1
         stz DST
         lda #$A0
         sta DST+1
-        lda #CODE_BANK0
+        lda #PINNED_BANK
         sta RAM_BANK
         jsr copy
         stz ROM_BANK            ; the KERNAL back, and its interrupts

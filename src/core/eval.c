@@ -31,6 +31,7 @@
  *
  * Every stack entry is a handle or a fixnum, so the GC can scan it blindly.
  */
+#include "core/bank.h"
 #include "core/eval.h"
 #include "core/evalint.h"
 #include "core/error.h"
@@ -121,9 +122,9 @@ static obj list_trees(obj list)
    are parsed once and reused each time the loop statement runs */
 BANKSAFE obj eval_list_trees(obj list)
 {
-    uint8_t saved = mem_bank_get();
+    BANK_SUSPEND();
     obj t = list_trees(list);
-    mem_bank_set(saved);
+    BANK_RESUME();
     return t;
 }
 
@@ -1065,51 +1066,51 @@ void eval_init(void)
    inlined call site. */
 BANKSAFE void eval_call(obj proc)
 {
-    uint8_t saved = mem_bank_get();
+    BANK_SUSPEND();
     spush(K_DONE);
     spush(K_WHEN);
     when_sp = sp - 1;
     expr = node_new(T_TCALL, proc, NIL, NIL);   /* 0 inputs (extra 0) */
     eval_mode = true;
     machine();
-    mem_bank_set(saved);
+    BANK_RESUME();
 }
 
 BANKSAFE void eval_line(obj tokens)
 {
-    uint8_t saved = mem_bank_get();
+    BANK_SUSPEND();
     PROTECT(tokens);
     obj trees = treeify_list(tokens);
     UNPROTECT(1);
     spush(K_DONE);
     start_seq(trees, K_SEQ_STMT);
     machine();
-    mem_bank_set(saved);
+    BANK_RESUME();
 }
 
 BANKSAFE void eval_reset(void)
 {
-    uint8_t saved = mem_bank_get();
+    BANK_SUSPEND();
     unwind_to(0);
     eval_init();
-    mem_bank_set(saved);
+    BANK_RESUME();
 }
 
 BANKSAFE bool eval_catch_error(void)
 {
-    uint8_t saved = mem_bank_get();
+    BANK_SUSPEND();
     bool found = catch_error();
     if (found)
         caught(NOVALUE);   /* CATCH "ERROR doesn't output */
-    mem_bank_set(saved);
+    BANK_RESUME();
     return found;
 }
 
 BANKSAFE void eval_resume(void)
 {
-    uint8_t saved = mem_bank_get();
+    BANK_SUSPEND();
     machine();
-    mem_bank_set(saved);
+    BANK_RESUME();
 }
 
 BANKSAFE obj eval_current_proc(void)

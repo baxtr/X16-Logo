@@ -4,10 +4,10 @@
 
 #include <stdint.h>
 
-#define ED_BANKS 5                        /* the top banks of the stack */
-#define ED_SIZE  ((uint16_t)(4 * 8192u - 1))  /* bytes of text: 4 banks */
-#define ED_CLIP  ((uint16_t)(4 * 8192u))      /* the clipboard: the 5th */
-#define ED_CLIP_SIZE 8192u                    /* bytes of clipboard */
+#define ED_BANKS 2                        /* the top 2 banks of the 3-bank stack */
+#define ED_SIZE  ((uint16_t)(12288u - 1)) /* bytes of text: 12 KB */
+#define ED_CLIP  ((uint16_t)12288u)       /* the clipboard: top 4 KB of the 2nd bank */
+#define ED_CLIP_SIZE 4096u                /* bytes of clipboard */
 
 extern uint16_t ed_gs, ed_ge;   /* gap start (the cursor), gap end */
 

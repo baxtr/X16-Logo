@@ -21,7 +21,8 @@ awk '/^Disassembly of section/{sec=$4} /^[0-9a-f]+ <.*>:$/{a=$1; n=$2; gsub(/[<>
 for which in A B; do
     prog=$([ $which = A ] && echo "$A" || echo "$B")
     mkdir -p "$W/$which"
-    cp "$DIR/LOGO.PRG" "$DIR/LOGO.BNK" "$W/$which/"
+    cp "$DIR/LOGO.PRG" "$W/$which/"
+    cp -R "$DIR/BANKS" "$W/$which/"
     cp "$prog" "$W/$which/TEST.LG"
     "$X16EMU" -sound none -fsroot "$W/$which" -prg "$W/$which/LOGO.PRG" -run -echo iso -warp -trace \
         > "$W/$which.trace" 2>&1 &

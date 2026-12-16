@@ -118,10 +118,10 @@ static __attribute__((noinline)) void test_reports(void)
     cstack_fill();
     switch (logo_init()) {
     case LOGO_INIT_NO_MEMORY:
-        con_puts("X16 Logo needs at least 272 KB of banked RAM\n");
+        con_puts("X16 Logo needs at least 96 KB of banked RAM\n");
         return 1;
     case LOGO_INIT_NO_CODE:
-        con_puts("Can't load LOGO.BNK - keep it next to LOGO.PRG\n");
+        con_puts("Can't load BANKS/PIN - keep BANKS/ next to LOGO.PRG\n");
         return 1;
     }
 #if defined(LOGO_TEST_FILE)

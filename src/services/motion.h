@@ -52,11 +52,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/memmap.h"
 #include "core/obj.h"
 #include "services/turtle.h"
 
-#define MOTION_BANK 5          /* BANK_SPRITES (core/bank.h), after start-up */
-#define MT_N        32         /* turtles (TURTLES) */
+#define MOTION_BANK PINNED_BANK /* RAM bank 1: runtime tables + VSYNC IRQ code */
+#define TS_SLOTS    0x1100u     /* 32 x sizeof(struct turtle_state) = 512 B (turtles.c) */
+#define MT_N        32          /* turtles (TURTLES) */
 
 /* fields: arrays of MT_N bytes at MT_N * field (see above). Ranges
    copied together (mt_xfer) are kept contiguous. */

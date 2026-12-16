@@ -49,8 +49,7 @@ VERA_CTRL   = $9F25
 VERA_ISR    = $9F27
 RAM_BANK    = $00
 CINV        = $0314             ; KERNAL IRQ vector
-BANK_VSYNC  = 11                ; must match src/core/bank.h
-MOTION_BANK = 5                 ; services/motion.h
+PINNED_BANK = 1                 ; must match src/core/memmap.h PINNED_BANK
 
 ; golden RAM (src/core/memmap.h)
         .globl vs_on
@@ -80,18 +79,29 @@ vs_remove:
         cli
 1:      rts
 
+; void vs_install(void): resident wrapper into PINNED_BANK.
+        .globl vs_install
+vs_install:
+        lda vs_on
+        bne 1f                  ; installed already
+        lda RAM_BANK
+        pha
+        lda #PINNED_BANK
+        sta RAM_BANK
+        jsr vs_install_pin
+        pla
+        sta RAM_BANK
+1:      rts
+
 ; The interrupt entry (CINV points here once installed): run vs_tick from
-; code bank 11, whatever RAM bank the interrupted program had mapped,
-; then go on to the KERNAL's handler, which ends the interrupt.
+; PINNED_BANK (mouse, sound, motion & WHEN), whatever RAM bank the
+; interrupted program had mapped, then chain to the KERNAL's handler.
 vs_irq:
         lda RAM_BANK            ; the interrupted program's bank
         pha
-        lda #BANK_VSYNC
+        lda #PINNED_BANK
         sta RAM_BANK
         jsr vs_tick
-        lda #MOTION_BANK        ; the motion task and its table: bank 5
-        sta RAM_BANK
-        jsr motion_task
         pla
         sta RAM_BANK
         jmp (old_vec)
@@ -128,18 +138,13 @@ vera_restore:
         sta VERA_CTRL           ; the caller's ADDRSEL/DCSEL back
         rts
 
-; ---- code bank 11 ------------------------------------------------------
+; ---- pinned RAM bank 1 (.bankpin, $B400-$BFFB) ------------------------
 
-        .section .bank11.text.vsync,"ax",@progbits
+        .section .bankpin.text.vsync,"ax",@progbits
 
-; void vs_install(void): chain vs_irq in front of the KERNAL's handler,
-; once (later calls return at once). The tasks' own state is set up by
-; their starters (snd_task's queue empty, mouse_task off until
-; mouse_start_x16): see snd_task_reset.
-        .globl vs_install
-vs_install:
-        lda vs_on
-        bne 1f                  ; installed already
+; vs_install_pin: chain vs_irq in front of the KERNAL's handler (called
+; from resident vs_install with PINNED_BANK mapped).
+vs_install_pin:
         sei                     ; no interrupt while the vector is half-set
         jsr snd_task_reset      ; an empty queue, nothing playing
         jsr mouse_task_reset    ; no press remembered
@@ -154,7 +159,7 @@ vs_install:
         lda #1
         sta vs_on
         cli
-1:      rts
+        rts
 
 ; One interrupt. VERA raises several kinds (VSYNC, line, sprite
 ; collision, AFLOW); only VSYNC, once a frame, runs the tasks. The ISR
@@ -166,4 +171,5 @@ vs_tick:
         jsr mouse_task          ; first, so a click's position is this
                                 ; frame's (it returns at once if off)
         jsr snd_task
+        jsr motion_task
 1:      rts

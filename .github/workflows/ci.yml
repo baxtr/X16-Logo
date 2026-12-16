@@ -40,5 +40,6 @@ jobs:
           path: |
             build/x16/*.PRG
             build/x16/LOGO.BNK
+            build/x16/BANKS
             build/x16/LOGO.CRT
             build/x16/LOGO.BIN

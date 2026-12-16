@@ -41,7 +41,7 @@ import sys
 BANK = 0x4000          # a cartridge ROM bank: $C000-$FFFF
 FIRST = 32             # the first cartridge bank
 COPIER = 0x9E00        # boot.s's copier in low RAM: LOGO.PRG must end below
-HDR = {"id": 0x07, "prg": 0x0C, "bnk": 0x11, "lib": 0x16, "entry": 0x19}
+HDR = {"id": 0x07, "prg": 0x0C, "pin": 0x11, "lib": 0x16, "entry": 0x19}
 CART_BANKS = 224       # banks 32-255
 
 
@@ -55,6 +55,11 @@ class Stream:
         """(bank, address) of the next byte."""
         off = len(self.data)
         return FIRST + 1 + off // BANK, 0xC000 + off % BANK
+
+    def align_bank(self):
+        rem = len(self.data) % BANK
+        if rem:
+            self.data += bytes(BANK - rem)
 
     def add(self, b, align=True):
         at = self.place()
@@ -93,10 +98,11 @@ def put(b, at, n, value):
 
 
 def main():
-    nm, elf, boot_path, prg_path, bnk_path, out_bin, out_crt = sys.argv[1:8]
-    libs = sys.argv[8:]
+    nm, elf, boot_path, prg_path, pin_path, bnk_path, out_bin, out_crt = sys.argv[1:9]
+    libs = sys.argv[9:]
     boot = bytearray(open(boot_path, "rb").read())
     prg = bytearray(open(prg_path, "rb").read())
+    pin = open(pin_path, "rb").read()
     bnk = open(bnk_path, "rb").read()
     if len(boot) != BANK or boot[0:4] != b"CX16" or boot[HDR["id"]:HDR["id"] + 4] != b"LOGO":
         sys.exit(f"{boot_path}: not the boot bank boot.s makes")
@@ -109,12 +115,17 @@ def main():
     body = bytes(prg[2:])
     if 0x0801 + -(-len(body) // 256) * 256 > COPIER:
         sys.exit(f"{prg_path}: {len(body)} bytes would overwrite the copier at ${COPIER:04X}")
+    if len(pin) != 0x2000:
+        sys.exit(f"{pin_path}: must be 8 KB")
     if len(bnk) % 0x2000:
         sys.exit(f"{bnk_path}: not whole 8 KB banks")
 
     s = Stream()
     prg_at = s.add(body)
+    pin_at = s.add(pin)
+    s.align_bank()
     bnk_at = s.add(bnk)
+    assert bnk_at[1] == 0xC000
 
     # the library: the directory, then the files (each file's place is
     # known only once the directory's size is, so size it first)
@@ -137,11 +148,13 @@ def main():
     for _, text in names:
         s.add(text, align=False)
 
-    for key, (bank, addr), pages in (("prg", prg_at, -(-len(body) // 256)),
-                                     ("bnk", bnk_at, len(bnk) // 256)):
-        put(boot, HDR[key], 1, bank)
-        put(boot, HDR[key] + 1, 2, addr)
-        put(boot, HDR[key] + 3, 2, pages)
+    put(boot, HDR["prg"], 1, prg_at[0])
+    put(boot, HDR["prg"] + 1, 2, prg_at[1])
+    put(boot, HDR["prg"] + 3, 2, -(-len(body) // 256))
+    put(boot, HDR["pin"], 1, pin_at[0])
+    put(boot, HDR["pin"] + 1, 2, pin_at[1])
+    put(boot, HDR["pin"] + 3, 1, bnk_at[0])
+    put(boot, HDR["pin"] + 4, 1, len(pin) // 256)
     put(boot, HDR["lib"], 2, lib_at[1])
     put(boot, HDR["lib"] + 2, 1, lib_at[0])
     put(boot, HDR["entry"], 2, entry_of(prg))

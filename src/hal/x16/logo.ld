@@ -23,15 +23,15 @@ SECTIONS {
     /* load addresses are arbitrary (just distinct); only run addresses
        matter, and each section is copied out separately */
     OVERLAY 0xA000 : AT (0x10000) {
+        /* pinned RAM bank 1: $A000-$B3FF zeroed runtime tables,
+           $B400-$BFFB VSYNC IRQ tasks (mouse, sound, motion, WHEN) */
+        .bankpin { BYTE(0); . = 0xB400; *(.bankpin.text .bankpin.text.* .bankpin.rodata .bankpin.rodata.*) }
         .bank1 { *(.bank1.text .bank1.text.* .bank1.rodata .bank1.rodata.*) }
         .bank2 { *(.bank2.text .bank2.text.* .bank2.rodata .bank2.rodata.*) }
         .bank3 { *(.bank3.text .bank3.text.* .bank3.rodata .bank3.rodata.*) }
         .bank4 { *(.bank4.text .bank4.text.* .bank4.rodata .bank4.rodata.*) }
-        /* bank 5: the turtle sprite images (copied to VRAM at start-up,
-           then the RAM below $A820 is the motion table: services/
-           motion.h), then the motion task's code (x16/motion.s, Step 9d:
-           out of low RAM) */
-        .bank5 { KEEP(*(.bank5.images)) *(.bank5.text .bank5.text.* .bank5.rodata .bank5.rodata.*) }
+        /* bank 5: turtle sprite images only (read once at startup into VRAM) */
+        .bank5 { KEEP(*(.bank5.images)) }
         .bank6 { *(.bank6.text .bank6.text.* .bank6.rodata .bank6.rodata.*) }
         .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.*) }
         .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.*) }
@@ -40,18 +40,14 @@ SECTIONS {
         .bank11 { *(.bank11.text .bank11.text.* .bank11.rodata .bank11.rodata.*) }
         .bank12 { *(.bank12.text .bank12.text.* .bank12.rodata .bank12.rodata.*) }
         .bank13 { *(.bank13.text .bank13.text.* .bank13.rodata .bank13.rodata.*) }
-        /* bank 14 also holds data written at run time (.bank14.data:
-           the turtles' stored state, services/turtles.c) */
-        .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.* .bank14.data .bank14.data.*) }
-        /* and bank 15: the file HAL's state (x16/file.c) */
-        .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.* .bank15.data .bank15.data.*) }
-        /* bank 16 (Step 9): turtle motion and lines */
-        .bank16 { *(.bank16.text .bank16.text.* .bank16.rodata .bank16.rodata.* .bank16.data .bank16.data.*) }
-        /* bank 17 (Step 9): WHEN handlers */
-        .bank17 { *(.bank17.text .bank17.text.* .bank17.rodata .bank17.rodata.* .bank17.data .bank17.data.*) }
+        .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.*) }
+        .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.*) }
+        .bank16 { *(.bank16.text .bank16.text.* .bank16.rodata .bank16.rodata.*) }
+        .bank17 { *(.bank17.text .bank17.text.* .bank17.rodata .bank17.rodata.*) }
     } >bankwin
 }
 
+ASSERT(SIZEOF(.bankpin) <= 0x1ffc, "pinned IRQ bank is full")
 ASSERT(SIZEOF(.bank1) <= 0x1ffc, "code bank 1 is full")
 ASSERT(SIZEOF(.bank2) <= 0x1ffc, "code bank 2 is full")
 ASSERT(SIZEOF(.bank3) <= 0x1ffc, "code bank 3 is full")
