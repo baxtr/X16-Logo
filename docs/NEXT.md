@@ -612,7 +612,7 @@ names"): room.
   units keep it small. SETSH/SHAPE are per-turtle (bank 4, via
   shape_arg/shape_obj in bank 14); PUTSH/GETSH in prims/shapes.c.
   Resident cost 287 bytes (C stack room 2,492); bank 4 8,130 of 8,188
-  (nearly full again), bank 5 6,912, bank 14 4809. tests/shapes.lg;
+  (nearly full again), bank 5 6,912, bank 14 4,809. tests/shapes.lg;
   host 53/53, emulator 48/48; screenshot checked on the X16 build.
   `tools/emu_screenshot.sh` now copies LOGOLIB too.
 - *Found on the way (to do):* UCBLogo's AND and OR take instruction
