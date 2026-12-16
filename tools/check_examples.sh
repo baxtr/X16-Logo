@@ -7,7 +7,8 @@
 #    tictactoe.lg in every position 2-3 moves deep ("full": 2-5 moves,
 #    17280 positions, about 5 minutes);
 #  - noughts.lg must never lose, in every possible game;
-#  - worm.lg's scripted game must play out as recorded.
+#  - worm.lg's scripted game must play out as recorded;
+#  - duel.lg's ships must orbit, and a torpedo hit.
 set -u
 BIN="$1"
 DEPTHS="[2 3]"
@@ -48,6 +49,14 @@ if diff -q <(cat examples/worm.lg examples/check/worm.lg | "$BIN" 2>&1 | grep -v
     echo "ok    worm scripted game"
 else
     echo "FAIL  worm scripted game differs from examples/check/worm.expected"
+    fail=1
+fi
+# duel.lg: ships hold their orbits, and a torpedo hits
+if diff -q <(cat examples/duel.lg examples/check/duel.lg | "$BIN" 2>&1 | grep -v ' defined$') \
+        examples/check/duel.expected >/dev/null; then
+    echo "ok    duel orbits and a hit"
+else
+    echo "FAIL  duel differs from examples/check/duel.expected"
     fail=1
 fi
 exit $fail

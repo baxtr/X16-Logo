@@ -22,6 +22,15 @@ Teaching examples (Step 9: heavily commented, to read top to bottom):
   faster handler as the worm grows). `check/worm.lg` plays a scripted
   game (`check/worm.expected`).
 
+- `duel.lg` — two players, two ships, one sun: `DUEL`. Player 1 the
+  arrow keys and X (or pad 1), player 2 J L I and K (or pad 2). Shows
+  turtles that move by themselves (`SETVELOCITY`) with dotted trails,
+  vectors as `[x y]` lists, Newton's gravity in five lines with a
+  MEASURED time step (`TIMER`), game pads (`JOYSTICK`: buttons held)
+  and keys (`WHEN [key]`: keys pressed), and hits with `WHEN
+  [touching a b]`. `check/duel.lg` checks the orbits and a hit
+  (`check/duel.expected`).
+
 Other examples:
 
 - `tictactoe.lg` — unbeatable tic-tac-toe by minimax, after chapter 11 of

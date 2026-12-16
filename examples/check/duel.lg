@@ -1,0 +1,27 @@
+; Check duel.lg on the host: a round with the real handlers, no players.
+; The ships should orbit (distance from the sun staying near 80), and a
+; torpedo fired at the right moment should hit.
+to dist :ship
+; how far a ship is from the sun
+localmake "p ask :ship [pos]
+output round sqrt (first :p) * (first :p) + (last :p) * (last :p)
+end
+wrap new.scores
+new.round
+clearwhens
+when [every 4] [tick]
+when [touching 2 3] [hit 2]
+when [touching 1 4] [hit 1]
+when [touching 1 2] [explode 1 explode 2]
+repeat 6 [wait 60 print (list "orbit dist 1 dist 2 :round.over)]
+; ship 2 waits 60 steps ahead of ship 1; ship 1 turns to face it and
+; fires (a heading is 90 minus the maths angle two-input ARCTAN gives)
+localmake "a ask 1 [pos]
+ask 2 [setpos list (first :a) + 60 last :a setvelocity [0 0]]
+localmake "b ask 2 [pos]
+tell 1 seth 90 - (arctan (first :b) - (first :a) (last :b) - (last :a))
+fire 1
+print (list "flying flying? 3)
+wait 90
+print (list "after :round.over :score)
+clearwhens

@@ -1259,6 +1259,10 @@ long copyrighted listings out of the repository.
 
 ## Backlog (not scheduled; pick when useful)
 
+- **TOWARDS [x y]** (UCBLogo: the heading from the turtle to a point)
+  is missing; found writing examples/check/duel.lg (2026-12-16), which
+  uses 90 - (ARCTAN dx dy) instead. Small, standard: add it.
+
 Speed (keep the 20% bar for risky changes, tests first):
 - `MAP`/`FILTER` in C (like FOREACH): ~2x faster than the Logo library.
 - `FOR` overhead ~0.85 ms per round (general number maths in loop_step):

@@ -1,0 +1,10 @@
+Player 1: 0 Player 2: 0
+P1: arrows + X P2: J L I + K (or game pads)
+orbit 81 81 false
+orbit 82 82 false
+orbit 83 83 false
+orbit 83 83 false
+orbit 82 82 false
+orbit 81 81 false
+flying true
+after true {1 0}

@@ -1,0 +1,291 @@
+; duel.lg -- two ships, one sun, and gravity
+; ============================================
+;
+; A teaching example for X16 Logo, for two players. Load it and type
+; DUEL:
+;
+;     load "examples/duel.lg
+;     duel
+;
+; Each ship orbits the sun. Turn, thrust and fire; a torpedo that
+; touches the other ship scores a point. Fly into the sun, or into
+; each other, and you're out. First to 5 wins.
+;
+;   Player 1 (dots in cyan):    arrow keys left/right turn, up thrusts,
+;                               X fires -- or a game pad in port 1
+;   Player 2 (dots in orange):  J and L turn, I thrusts, K fires
+;                               -- or a game pad in port 2
+;
+; What this program shows, in the order it appears below:
+;
+;   1. Turtles as game pieces: each ship and each torpedo is a turtle
+;      (a hardware sprite) that moves BY ITSELF once given a velocity
+;      with SETVELOCITY. Its pen leaves a dotted trail: SETTRAIL.
+;   2. Vectors: a velocity is a list [x y] of steps a second. Thrust
+;      adds a little in the ship's heading; gravity adds a little
+;      towards the sun.
+;   3. Newton's gravity in five lines: the pull grows weaker with the
+;      square of the distance, so a ship moving sideways fast enough
+;      falls round the sun forever: an orbit.
+;   4. Reading game pads with JOYSTICK (buttons HELD), and keys with
+;      WHEN [key] (each key PRESSED).
+;   5. Collisions with WHEN [touching a b], and a TICK that runs a few
+;      times a second with WHEN [every n].
+;
+; A note on speed: Logo on the X16 runs a few hundred instructions a
+; second. The ships' movement is done for us 60 times a second (the
+; interrupt moves sprites), so our TICK only has to adjust velocities,
+; and only a few times a second. Keep per-tick work small!
+
+
+; ---- 1. Who is who ------------------------------------------------------
+;
+; Turtles 1 and 2 are the ships; 3 is ship 1's torpedo and 4 ship 2's.
+; Facts about each ship are kept in lists, ship 1's first: ITEM 2
+; :TORPEDO is ship 2's torpedo. The scores are an ARRAY, which (unlike
+; a list) can be changed in place with SETITEM.
+
+make "torpedo [3 4]
+make "colour [14 8]            ; light blue dots, orange dots
+
+to new.scores
+make "score {0 0}
+end
+
+to other :ship
+; the other player's ship
+output 3 - :ship
+end
+
+
+; ---- 2. Vectors ---------------------------------------------------------
+;
+; [x y] lists, added and scaled. (Two small procedures, used everywhere
+; below.)
+
+to plus :a :b
+output list (first :a) + (first :b) (last :a) + (last :b)
+end
+
+to times :k :v
+output list :k * first :v :k * last :v
+end
+
+to ahead :steps
+; a vector :STEPS long in the current turtle's heading. Heading 0 is
+; up (the y direction), 90 is right: so x is SIN, y is COS.
+output list :steps * sin heading :steps * cos heading
+end
+
+
+; ---- 3. Gravity --------------------------------------------------------------
+;
+; The sun is at the centre, [0 0]. A ship at position p (a vector from
+; the sun) is pulled towards it by an acceleration of size GM / r^2,
+; where r is its distance. We apply it every so often: over a time dt,
+; the velocity changes by that acceleration times dt, pointing back
+; along p:
+;
+;     velocity  <-  velocity  -  p * (GM * dt / r^3)
+;
+; (p / r is a vector of length 1 pointing away from the sun; one more
+; r on the bottom makes the GM / r^2.) GM is chosen so that a ship 80
+; steps out, going 40 steps a second sideways, circles the sun.
+;
+; This is the simplest way to step physics forward ("Euler's method"),
+; and it isn't exact: over many laps the orbits creep slowly outwards.
+; For a game that's fine. The orbits showcase works an orbit out
+; exactly instead, as a spacecraft's navigation computer does.
+;
+; And dt? We MEASURE it: the time since this ship was last pulled, from
+; TIMER. We hope to pull each ship every 8 frames, but on a busy X16
+; the tick may come late; using the real time keeps the physics right
+; however busy Logo is. (Try a fixed dt and watch the orbits swell when
+; the program is slow: a lesson every game programmer learns.)
+
+make "gm 40 * 40 * 80
+make "pulled {0 0}             ; when each ship was last pulled (TIMER)
+
+to gravity :ship
+tell :ship
+localmake "dt timer - item :ship :pulled
+setitem :ship :pulled timer
+localmake "p pos
+localmake "r2 (first :p) * (first :p) + (last :p) * (last :p)
+if :r2 < 100 [explode :ship stop]          ; within 10 steps: into the sun
+localmake "k :gm * :dt / (:r2 * sqrt :r2)
+setvelocity plus velocity times (- :k) :p
+end
+
+
+; ---- 4. Controls ---------------------------------------------------------
+;
+; A game pad: JOYSTICK n outputs the buttons being HELD, such as
+; [up left a]. Held is right for turning and thrusting, which go on
+; while the button is down. Port 0 is the X16's "keyboard joystick":
+; the arrow keys, with X as button a.
+;
+; Keys: player 2 without a pad uses letters, read with WHEN [key]: one
+; call for each key PRESSED (holding a key repeats it, after a moment).
+
+to pad.of :ship
+; which joystick port steers this ship: its own pad, else player 1 has
+; the keyboard joystick (port 0) and player 2 the letter keys (none)
+if joystickp :ship [output :ship]
+if :ship = 1 [output 0]
+output []
+end
+
+to controls :ship
+localmake "port pad.of :ship
+if emptyp :port [stop]
+localmake "held joystick :port
+if memberp "left :held [turn :ship -15]
+if memberp "right :held [turn :ship 15]
+if memberp "up :held [thrust :ship]
+if memberp "a :held [fire :ship]
+end
+
+to key.pressed :key
+; player 2's letter keys
+if memberp :key [j J] [turn 2 -15]
+if memberp :key [l L] [turn 2 15]
+if memberp :key [i I] [thrust 2]
+if memberp :key [k K] [fire 2]
+end
+
+to turn :ship :degrees
+tell :ship rt :degrees
+end
+
+to thrust :ship
+; a small push in the way the ship faces
+tell :ship
+setvelocity plus velocity ahead 6
+end
+
+to fire :ship
+; launch this ship's torpedo, unless it's already flying: from the
+; ship's position, with the ship's velocity plus 90 steps a second ahead
+localmake "t item :ship :torpedo
+if flying? :t [stop]
+tell :ship
+localmake "where pos
+localmake "aim heading
+localmake "speed plus velocity ahead 90
+tell :t
+pu setpos :where seth :aim st
+setvelocity :speed
+setitem :t - 2 :launched timer     ; when it left (torpedo 3 is slot 1)
+bgtone 1200 2
+end
+
+to flying? :torpedo
+; is that torpedo out? (ASK runs a list as another turtle and outputs
+; what the list outputs; a torpedo is shown only while it flies)
+output ask :torpedo [shownp]
+end
+
+make "launched {0 0}           ; when each torpedo was fired (TIMER)
+
+
+; ---- 5. Hits ---------------------------------------------------------------
+
+to hit :ship
+; :SHIP was hit by the other's torpedo: a point to the other player
+tell item other :ship :torpedo
+setspeed 0 ht
+setitem other :ship :score 1 + item other :ship :score
+explode :ship
+end
+
+to explode :ship
+; the ship is out; the round ends
+tell :ship
+setspeed 0 ht
+bgtone 80 15
+make "round.over "true
+end
+
+to retire.torpedoes
+; torpedoes fly for 1.5 seconds
+foreach [3 4] [
+  if and flying? ? (timer - item ? - 2 :launched) > 1.5 [ask ? [setspeed 0 ht]]
+]
+end
+
+
+; ---- 6. The game: a round, and the tick ---------------------------------------
+;
+; TICK runs every 4 frames (15 times a second, if Logo keeps up): it
+; reads both players' controls, and pulls one of the two ships (taking
+; turns), so each ship feels gravity every 8 frames or so.
+
+make "turn.ship 1
+
+to tick
+controls 1
+controls 2
+gravity :turn.ship
+make "turn.ship other :turn.ship
+retire.torpedoes
+end
+
+to new.round
+; ships at the top and bottom of an orbit, going round clockwise
+cs ht pu
+draw.sun
+tell [1 2 3 4] setspeed 0 ht
+foreach [1 2] [
+  tell ?
+  setsh "triangle
+  pu setpos ifelse ? = 1 [[0 80]] [[0 -80]]
+  seth ifelse ? = 1 [90] [270]
+  setpc item ? :colour pd
+  settrail [dots 6]                       ; a dot every 6 frames
+  setvelocity ifelse ? = 1 [[40 0]] [[-40 0]]
+  st
+]
+tell [3 4] setsh "triangle pu
+make "round.over "false
+setitem 1 :pulled timer                   ; gravity's clocks start now
+setitem 2 :pulled timer
+say.score
+end
+
+to draw.sun
+; a small yellow sun at the centre: a circle of radius 10, then FILL
+; from its middle (it fills up to the circle's edge)
+tell 1 pu setpos [0 10] seth 90 pd setpc 7
+repeat 36 [fd 1.75 rt 10]
+pu home fill
+end
+
+to say.score
+cleartext
+(print [Player 1:] item 1 :score [ Player 2:] item 2 :score)
+print [P1: arrows + X   P2: J L I + K   (or game pads)]
+end
+
+to duel
+wrap                                      ; off one edge, on at the other
+new.scores
+make "game.over "false
+until [:game.over] [
+  new.round
+  ; handlers last, as always: they can run between any two instructions
+  clearwhens
+  when [every 4] [tick]
+  when [key] [key.pressed readchar]
+  when [touching 2 3] [hit 2]             ; ship 1's torpedo hits ship 2
+  when [touching 1 4] [hit 1]             ; ship 2's torpedo hits ship 1
+  when [touching 1 2] [explode 1 explode 2]
+  until [:round.over] [wait 1]
+  clearwhens
+  say.score
+  wait 120                                ; two seconds to see what happened
+  if or (item 1 :score) >= 5 (item 2 :score) >= 5 [make "game.over "true]
+]
+ifelse (item 1 :score) >= 5 [print [Player 1 wins!]] [print [Player 2 wins!]]
+print [Type DUEL to play again.]
+end
