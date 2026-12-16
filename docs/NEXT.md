@@ -584,10 +584,21 @@ names"): room.
   2,875); bank 4 8,054 of 8,188; bank 14 3,428. `tests/turtles.lg`
   (host 52/52, emulator 47/47); screenshot checked four turtles on the
   X16 build.
-- *8c, next:* ASK and EACH as loop frames (prims/loops.c pattern, so a
-  THROW or error puts TELL's list back, as FOR's variable is; the CTL
-  values are all used, so share one, e.g. fold UNTIL into WHILE), then
-  shapes (SETSH/SHAPE/PUTSH/GETSH; see the design).
+- *8c, second part done (2026-12-16): ASK and EACH.* Loops in
+  prims/loops.c (bank 8) sharing CTL_ASK (ASK has 2 inputs, EACH 1).
+  To free control codes, WHILE UNTIL DO.WHILE DO.UNTIL now share
+  CTL_WHILE and are told apart by name (prim_name, as IFTRUE/IFFALSE):
+  2 codes left for Step 9 (WHEN). The frame's f1 is the told turtles
+  (WHO's value), put back by finish(), by x_undo (unwind.c: errors,
+  THROW) and by drop_x (eval.c: STOP/OUTPUT leaving a procedure).
+  `turtles_set(x, show)` / `turtles_who()` (far.c -> tell.c) let other
+  banks tell turtles. A loop's value is now loop_arg at LA_DONE
+  (NOVALUE except ASK, which outputs like RUN). Resident cost 96 bytes
+  (C stack room 2,779); bank 8 7,050; bank 14 3,489. Benchmarks
+  unchanged (whileloop 2.40-2.41 / 2.40-2.42 before; forloop, foreach,
+  squares the same). tests/turtles.lg covers both; host 52/52,
+  emulator 47/47.
+- *8c, next:* shapes (SETSH/SHAPE/PUTSH/GETSH; see the design).
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
 on Atari Logo (1983; checked in its Reference Manual, archive.org

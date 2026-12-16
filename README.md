@@ -38,8 +38,9 @@ the X16's 8×8 font), the mouse (`MOUSEPOS`, `CLICKPOS`, `BUTTONP/BUTTON?`,
 (`JOYSTICK n` outputs the buttons held, e.g. `[up a]`; `JOYSTICKP n`; 0 is
 the keyboard, 1–4 controllers; see [Running in the emulator](#running-in-the-emulator)
 for game controllers), up to 32 turtles (`TELL 2` or `TELL [1 2 3]` chooses
-which turtles the turtle commands go to; `WHO` says which; each has its own
-position, heading, pen and colour), and the screen
+which turtles the turtle commands go to; `WHO` says which; `ASK 2 [FD 10]`
+and `EACH [SETH 90 * WHO]` run a list for other turtles or each in turn;
+each turtle has its own position, heading, pen and colour), and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text
 lines below). The screen is 320×240 with the origin in the middle; positions

@@ -47,13 +47,14 @@ BANKED_ENTRY void turtles_init_impl(void)
 }
 
 /* TELL: turtles n (told_n of them, 1..TURTLES) take the commands from
-   now on. One told for the first time appears, at home (Atari Logo's
-   rule): it has never been current, so it is still there, in a slot. */
-void turtles_tell(const uint8_t *n, uint8_t count, bool is_list)
+   now on. With show (TELL itself), one told for the first time appears,
+   at home (Atari Logo's rule): it has never been current, so it is
+   still there, in a slot. */
+void turtles_tell(const uint8_t *n, uint8_t count, bool is_list, bool show)
 {
     for (uint8_t i = 0; i < count; ++i) {
         uint32_t bit = (uint32_t)1 << (n[i] - 1);
-        if (!(ever_told & bit)) {
+        if (show && !(ever_told & bit)) {
             ever_told |= bit;
             slots[n[i] - 1].shown = true;
             spr_set(n[i], (int16_t)(gfx_width() / 2), (int16_t)(gfx_height() / 2), 0, true);

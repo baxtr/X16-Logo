@@ -66,6 +66,46 @@ tell 1.5
 print who
 ; all 32 turtles
 tell 32 print who
+; ASK: runs a list with other turtles told, then puts them back
+tell [1 2 3] cs
+tell [1 2]
+tell 2 fd 20 tell 1
+print ask 2 [ycor]
+print who
+seth ask 2 [heading + 45]
+print heading
+ask [2 3] [rt 90 fd 10]
+tell 2 print pos tell 3 print pos
+; EACH: each told turtle runs the whole list in turn; WHO is that one
+tell [1 2 3]
+each [print who]
+print who
+each [seth 90 * who]
+each [print heading]
+; the told turtles come back after an error, THROW, STOP and OUTPUT
+ask 2 [fd 10000]
+print who
+catch "x [ask 3 [throw "x]]
+print who
+each [if who = 2 [fd 10000]]
+print who
+to ask.stop
+ask 2 [stop]
+end
+ask.stop
+print who
+to ask.out
+output ask 2 [output 7]
+end
+print ask.out
+print who
+; like RUN: a value nobody uses is an error; bad turtles name ASK
+ask 2 [1 + 1]
+each [5]
+ask 0 [fd 1]
+ask [2 x] [fd 1]
+print who
+tell 1
 ; a picture: four turtles draw a square each, together
 cs
 tell [1 2 3 4]

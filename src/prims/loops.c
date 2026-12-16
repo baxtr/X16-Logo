@@ -38,6 +38,11 @@
  *            f3 count (#), f4 binding of #, f5 its old value, f6 n,
  *            f0 binding of ?REST (the rest of the first data list; a
  *            list of characters for a word), f7 its old value
+ *   ASK, EACH (Step 8c; several turtles): f1 the told turtles before
+ *            (as WHO gives them; put back at the end, and by x_undo in
+ *            unwind.c and drop_x in eval.c on THROW, errors, STOP and
+ *            OUTPUT), f2 the list's trees, f7 the list as given,
+ *            f3 EACH: the turtles still to run it
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank8.text" rodata = ".bank8.rodata"
@@ -53,6 +58,7 @@
 #include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
+#include "services/turtle.h"
 
 obj template_prepare(obj t, uint8_t n);   /* template.c, same bank */
 
@@ -80,6 +86,8 @@ enum {
     PH_COND,           /* WHILE..: condition evaluated                 */
     PH_BODY,           /* WHILE..: body done                           */
     PH_EACH,           /* FOREACH: template call done (or starting)    */
+    PH_ASK,            /* ASK: the list has run                         */
+    PH_TURTLE_EACH,    /* EACH: one turtle has run the list (or starting) */
 };
 
 static obj get(uint8_t i) { return sget(FIELD(i)); }
@@ -210,9 +218,11 @@ static uint8_t finish(uint8_t ph)
     else if (ph == PH_EACH) {
         node_set_a(get(F4), get(F5));
         node_set_a(get(F0), get(F7));
-    }
+    } else if (ph >= PH_ASK)
+        turtles_set(get(F1), false);   /* the told turtles as before */
     xp = stack_dec(get(XPREV));
     sp -= FRAME;
+    loop_arg = NOVALUE;   /* the loop's value (eval.c loop_do) */
     return LA_DONE;
 }
 
@@ -251,6 +261,22 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         put(PHASE, mkfix(PH_COND));
         loop_arg = trees(F1, F4);
         return LA_EXPR;
+    case PH_ASK:
+        /* the list's value (or none) is ASK's, as RUN's is RUN's */
+        finish(ph);
+        loop_arg = v;
+        return LA_DONE;
+    case PH_TURTLE_EACH: {
+        obj rest = get(F3);
+        if (rest == NIL) {
+            a = LA_DONE;
+            break;
+        }
+        put(F3, cdr(rest));
+        turtles_set(car(rest), false);   /* WHO is this one, a number */
+        loop_arg = trees(F2, F7);
+        return LA_BODY;
+    }
     default: {   /* PH_EACH */
         if (v != NOVALUE)
             err_dont_say(v);
@@ -357,12 +383,36 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         put(PHASE, mkfix(PH_EACH));
         return loop_step_impl(NOVALUE);
     }
+    case CTL_ASK: {
+        /* ASK turtles list: run the list with those turtles told, in
+           step (each instruction for each, as prim_call runs turtle
+           primitives); it may output. EACH list: each told turtle in
+           turn runs the whole list. Both put the told turtles back. */
+        put(F1, turtles_who());
+        if (pargc == 2) {
+            turtles_set(pargs[0], false);
+            put(F7, as_list(pargs[1]));
+            put(PHASE, mkfix(PH_ASK));
+            loop_arg = trees(F2, F7);
+            return LA_EXPR;
+        }
+        put(F7, as_list(pargs[0]));
+        obj w = get(F1);
+        put(F3, is_list(w) ? w : cons(w, NIL));   /* WHO's list is new: ours */
+        put(PHASE, mkfix(PH_TURTLE_EACH));
+        return loop_step_impl(NOVALUE);
+    }
     default: {   /* WHILE UNTIL: condition, body; DO.WHILE DO.UNTIL: body, condition */
-        bool body_first = ctl == CTL_DOWHILE || ctl == CTL_DOUNTIL;
+        /* the four share CTL_WHILE; the name says which: "do." first
+           runs the body first, and "until" (after any "do.") loops
+           until the condition is true */
+        const char *name = prim_name(cur_prim);
+        bool body_first = name[0] == 'd';
+        bool until = name[body_first ? 3 : 0] == 'u';
         obj cond = pargs[body_first ? 1 : 0], body = pargs[body_first ? 0 : 1];
         put(F4, as_list(cond));
         put(F7, as_list(body));
-        if (ctl == CTL_UNTIL || ctl == CTL_DOUNTIL)
+        if (until)
             put(F3, mkfix(1));
         if (body_first) {
             put(PHASE, mkfix(PH_BODY));

@@ -30,6 +30,7 @@
 #include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
+#include "services/turtle.h"
 
 /* kind of the loop or CATCH frame whose top entry is x (CTL_*) */
 static uint8_t x_ctl(uint16_t x) { return prims[fixval(sget(x - 1))].ctl; }
@@ -59,6 +60,8 @@ static void x_undo(uint16_t x)
     } else if (ctl == CTL_FOREACH) {
         put_back(x - 5, x - 6);
         put_back(x - 8, x - 9);
+    } else if (ctl == CTL_ASK) {
+        turtles_set(sget(x - 2), false);   /* ASK, EACH: told turtles back */
     }
 }
 

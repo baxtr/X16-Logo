@@ -12,14 +12,18 @@
 enum {
     CTL_NONE, CTL_RUN, CTL_IF, CTL_IFELSE, CTL_REPEAT, CTL_STOP, CTL_OUTPUT,
     CTL_APPLY, CTL_INVOKE,
-    CTL_FOR, CTL_FOREACH, CTL_WHILE, CTL_UNTIL, CTL_DOWHILE, CTL_DOUNTIL,
-    CTL_CATCH   /* CATCH and THROW (told apart by their default inputs) */
+    CTL_FOR, CTL_FOREACH,
+    CTL_WHILE,  /* WHILE UNTIL DO.WHILE DO.UNTIL (told apart by name, loops.c) */
+    CTL_CATCH,  /* CATCH and THROW (told apart by their default inputs) */
+    CTL_ASK     /* ASK and EACH (told apart by their number of inputs) */
+    /* room for 2 more: ctl is 4 bits */
 };
 
 /* Loops (prims/loops.c, bank 8, through resident wrappers in far.c):
    what the evaluator does next, with loop_arg */
 enum {
-    LA_DONE,   /* the loop has finished                         */
+    LA_DONE,   /* the loop has finished; its value is loop_arg
+                  (NOVALUE, except for ASK)                       */
     LA_BODY,   /* run instruction trees loop_arg                */
     LA_EXPR,   /* evaluate trees loop_arg, give the value back  */
     LA_CALL    /* run procref loop_arg on pargs                 */

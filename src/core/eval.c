@@ -237,11 +237,15 @@ static uint16_t x_prev(uint16_t x)
 
 /* A procedure is ending, or a tail call reusing its frame at f: loop and
    CATCH frames above f are gone. Their bindings need nothing here - the
-   procedure frame's saved alist restores them (eval_local). */
+   procedure frame's saved alist restores them (eval_local). ASK and EACH
+   put the told turtles back (their f1, loops.c). */
 static __attribute__((noinline)) void drop_x(uint16_t f)
 {
-    while (xp > f)
+    while (xp > f) {
+        if (x_ctl(xp) == CTL_ASK)
+            turtles_set(sget(xp - 2), false);
         xp = x_prev(xp);
+    }
 }
 
 /* bank-safe restore_frame, for unwind.c */
@@ -425,7 +429,7 @@ static __attribute__((noinline)) obj loop_do(uint8_t a)
 {
     if (a == LA_DONE) {
         pargc = 0;
-        val = NOVALUE;
+        val = loop_arg;   /* NOVALUE, or ASK's value */
         eval_mode = false;
         return NIL;
     }
@@ -504,9 +508,7 @@ static obj control(uint8_t ctl)
     case CTL_FOR:
     case CTL_FOREACH:
     case CTL_WHILE:
-    case CTL_UNTIL:
-    case CTL_DOWHILE:
-    case CTL_DOUNTIL:
+    case CTL_ASK:
         return loop_do(loop_start(ctl));
 
     case CTL_APPLY:

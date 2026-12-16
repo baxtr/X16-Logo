@@ -320,8 +320,17 @@ each in turn and an operation (XCOR, POS, ...) gives the first one's
 value; CLEARSCREEN clears once and homes each; FENCE needs every told
 turtle on the screen; a move that fails for one stops there (the
 earlier ones have moved). FILL, LABEL and FILLED use the first told
-turtle. Still to come (8c): ASK, EACH, shapes (Atari's SETSH, PUTSH,
-GETSH). Step 9: SETSP/SPEED, WHEN, TOUCHING, OVER.
+turtle.
+
+`ASK turtles [list]` runs the list with those turtles told, in step
+(each instruction for each turtle, then the next), and outputs what the
+list outputs, as RUN does: `SETH ASK 2 [HEADING]`. `EACH [list]`: each
+told turtle in turn runs the whole list, with WHO giving that turtle
+(`EACH [SETH 90 * WHO]`). Both put the told turtles back afterwards,
+also after an error, THROW, or STOP/OUTPUT leaving a procedure from
+inside the list. ASK doesn't show a turtle it hasn't been TELLed.
+Still to come (8c): shapes (Atari's SETSH, PUTSH, GETSH). Step 9:
+SETSP/SPEED, WHEN, TOUCHING, OVER.
 
 ### Disk listings (2026-12-11)
 
