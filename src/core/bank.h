@@ -48,7 +48,11 @@
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
 #define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL, mouse, joysticks */
-#define BANK_NAMES 14   /* the primitives' names (prims/names.c); room for more */
+#define BANK_NAMES 14   /* the primitives' names (prims/names.c); and: */
+#define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state */
+/* Not a bank: in prims.def's table, a primitive run once per told
+   turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). */
+#define BANK_TURTLE_EACH 15
 #define CODE_BANKS 14   /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* BSTR("text"): a string constant in the calling file's code bank.

@@ -374,7 +374,8 @@ another language (see §11, Forth), and free of GC interactions.
         3,032 bytes. Minimum RAM 248 KB.
 - [ ] **Step 8 — Extras.** Checkpoints (proposed 2026-12-11): 8a
       `FILL`, `LABEL` and `FILLED` (bank 13; done 2026-12-11); 8b mouse
-      and joystick (done 2026-12-11); 8c multiple
+      and joystick (done 2026-12-11); 8c multiple (TELL, WHO, 32
+      turtles as sprites 1-32: done 2026-12-16; ASK, EACH, shapes next)
       turtles; 8d 640x480 4-colour mode; 8e ROM cartridge; then wrap-up
       and audit (with Tim's "make every command fail" checks). `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.

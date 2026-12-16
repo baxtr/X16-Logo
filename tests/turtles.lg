@@ -1,0 +1,79 @@
+; several turtles (Step 8c): TELL, WHO, per-turtle state and commands
+print who
+; each turtle has its own position, heading and pen
+tell 2
+print who
+print pos
+fd 50
+print pos
+tell 1
+print pos
+tell 3 setpc 4 rt 90
+tell 1
+print (list pencolor heading)
+tell 3
+print (list pencolor heading)
+; a told list: commands go to each, in order
+tell [1 2]
+print who
+seth 90 fd 10
+tell 1 print pos
+tell 2 print pos
+; an operation gives the first told turtle's value
+tell [2 1]
+print xcor
+print pos
+; a turtle named twice moves twice
+tell [1 1 1]
+pu home fd 10
+print pos
+tell 1 print pos
+; a newly told turtle appears at home; hiding is per turtle
+tell 4
+print shownp
+ht
+tell 1
+print shownp
+; CLEARSCREEN homes each told turtle (and clears once)
+tell [1 2 3]
+cs
+tell 1 print (list pos heading)
+tell 2 print (list pos heading)
+tell 3 print (list pos heading)
+; FENCE: every told turtle must be on the screen
+window
+tell 2 pu setxy 0 200
+tell [1 2]
+fence
+tell 2 setxy 0 100
+tell [1 2]
+fence
+print "fenced
+; a move that fails for one turtle stops there
+tell [1 2]
+fd 50
+tell 1 print pos
+tell 2 print pos
+wrap
+; errors
+tell 0
+tell 33
+tell []
+tell "a
+tell [1 x]
+tell [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 1]
+tell 1.5
+print who
+; all 32 turtles
+tell 32 print who
+; a picture: four turtles draw a square each, together
+cs
+tell [1 2 3 4]
+pu home pd
+tell 1 setpc 1 seth 0
+tell 2 setpc 2 seth 90
+tell 3 setpc 5 seth 180
+tell 4 setpc 14 seth 270
+tell [1 2 3 4]
+repeat 4 [fd 60 rt 90]
+tell [1 2 3 4] ht

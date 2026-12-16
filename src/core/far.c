@@ -13,6 +13,7 @@
 #include "core/reader.h"
 #include "core/repl.h"
 #include "prims/prims.h"
+#include "services/turtle.h"
 #include "services/editor.h"
 
 obj  treeify_list_impl(obj list);
@@ -45,7 +46,23 @@ __attribute__((noinline)) void proc_define(obj name, obj formals, obj lines)
 }
 
 void turtle_start_impl(void);
-__attribute__((noinline)) void turtle_start(void) { FARV(BANK_TURTLE, turtle_start_impl()); }
+void turtles_init_impl(void);
+__attribute__((noinline)) void turtle_start(void)
+{
+    FARV(BANK_TURTLE, turtle_start_impl());
+    FARV(BANK_TURTLES, turtles_init_impl());
+}
+
+void turtle_select_impl(uint8_t n);
+__attribute__((noinline)) void turtle_select(uint8_t n) { FARV(BANK_TURTLES, turtle_select_impl(n)); }
+
+/* the first told turtle current, for code that uses "the" turtle
+   (FILL, LABEL, FILLED) after a per-turtle primitive left another */
+static __attribute__((noinline)) void turtle_first(void)
+{
+    if (turtle_num != told[0])
+        turtle_select(told[0]);
+}
 
 /* arrays (prims/array.c): element access for the printer, and array
    literals for the reader */
@@ -122,12 +139,14 @@ __attribute__((noinline)) int edit_readline(char *buf, uint16_t max)
 void turtle_outline_impl(uint16_t base, uint16_t n);
 __attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)
 {
+    turtle_first();
     FARV(BANK_TURTLE, turtle_outline_impl(base, n));
 }
 
 bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen);
 __attribute__((noinline)) bool turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen)
 {
+    turtle_first();
     return FAR(BANK_TURTLE, turtle_where_impl(x, y, pen));
 }
 
@@ -160,8 +179,28 @@ __attribute__((noinline)) obj template_setup(bool is_apply)
     return FAR(BANK_LOOPS, template_setup_impl(is_apply));
 }
 
+/* A per-turtle primitive (TRT in prims.def): run it for each told
+   turtle in turn, each made current first. A command runs for all; an
+   operation gives the first turtle's value (and stops there). */
+static __attribute__((noinline)) obj turtle_each(const struct prim *p)
+{
+    obj r = NOVALUE;
+    for (turtle_each_i = 0; turtle_each_i < told_n; ++turtle_each_i) {
+        uint8_t n = told[turtle_each_i];
+        if (n != turtle_num)
+            turtle_select(n);
+        r = FAR(BANK_TURTLE, p->fn());
+        if (r != NOVALUE)
+            break;
+    }
+    turtle_each_i = 0;
+    return r;
+}
+
 __attribute__((noinline)) obj prim_call(const struct prim *p)
 {
     PROF(prim);
+    if (p->bank == BANK_TURTLE_EACH)
+        return turtle_each(p);
     return FAR(p->bank, p->fn());
 }

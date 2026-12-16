@@ -118,8 +118,6 @@ uint32_t gfx_checksum(void)
 
 /* ---- turtle sprite --------------------------------------------------- */
 
-#define TURTLE_SPRITE 1   /* sprite 0 is the KERNAL's mouse pointer */
-
 /* 16x16 arrow pointing up; '#' = body colour, '+' = outline, '.' = clear */
 static const char turtle_img[16][17] = {
     ".......++.......",
@@ -140,26 +138,32 @@ static const char turtle_img[16][17] = {
     "+++++......+++++",
 };
 
-static bool spr_visible;
-static uint32_t spr_image = VRAM_TURTLE;   /* VRAM address of the image shown */
-static bool spr_4bpp;
+static bool spr_4bpp;   /* the 36 turtle images are loaded (else the arrow) */
 
-static void spr_write_attr(int16_t x, int16_t y)
+void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 {
+    uint32_t img = VRAM_TURTLE;
+    if (spr_4bpp && k < SPR_HEADINGS)
+        img += (uint32_t)k * 128u;
     uint16_t sx = (uint16_t)(x - 8) & 0x3FF;
     uint16_t sy = (uint16_t)(y - 8) & 0x3FF;
-    vera_addr0(VRAM_SPRATTR + TURTLE_SPRITE * 8, VERA_INC_1);
-    VERA.data0 = (uint8_t)(spr_image >> 5);                      /* addr 12:5 */
-    VERA.data0 = (spr_4bpp ? 0 : 0x80) | (uint8_t)((spr_image >> 13) & 0x0F); /* 16:13 */
+    vera_addr0(VRAM_SPRATTR + (uint16_t)n * 8, VERA_INC_1);
+    VERA.data0 = (uint8_t)(img >> 5);                                /* addr 12:5 */
+    VERA.data0 = (spr_4bpp ? 0 : 0x80) | (uint8_t)((img >> 13) & 0x0F); /* 16:13, 8bpp flag */
     VERA.data0 = (uint8_t)sx;
     VERA.data0 = (uint8_t)(sx >> 8);
     VERA.data0 = (uint8_t)sy;
     VERA.data0 = (uint8_t)(sy >> 8);
-    VERA.data0 = spr_visible ? (2 << 2) : 0;   /* z-depth 2: between the layers */
-    VERA.data0 = (1 << 6) | (1 << 4);          /* 16x16, palette offset 0 */
+    VERA.data0 = visible ? (2 << 2) : 0;   /* z-depth 2: between the layers */
+    VERA.data0 = (1 << 6) | (1 << 4);      /* 16x16, palette offset 0 */
 }
 
-static int16_t spr_x = GFX_WIDTH / 2, spr_y = GFX_HEIGHT / 2;
+/* every turtle sprite hidden */
+static void spr_hide_all(void)
+{
+    for (uint8_t n = 1; n <= SPR_TURTLES; ++n)
+        spr_set(n, 0, 0, 0, false);
+}
 
 void spr_init_x16(void)
 {
@@ -169,22 +173,17 @@ void spr_init_x16(void)
             char p = turtle_img[r][c];
             VERA.data0 = p == '#' ? 5 /* green */ : p == '+' ? 1 /* white */ : 0;
         }
-    spr_visible = false;
-    spr_write_attr(spr_x, spr_y);
+    spr_4bpp = false;
+    spr_hide_all();
     vera_sprites_enable(1);
 }
 
+/* on the way out: hidden, so they don't come back if BASIC turns the
+   sprites on again (for the mouse pointer) */
 void spr_shutdown_x16(void)
 {
-    spr_visible = false;
-    spr_write_attr(spr_x, spr_y);
+    spr_hide_all();
     vera_sprites_enable(0);
-}
-
-void spr_show(bool visible)
-{
-    spr_visible = visible;
-    spr_write_attr(spr_x, spr_y);
 }
 
 __attribute__((noinline))   /* switches banks: must stay resident (core/bank.h) */
@@ -198,21 +197,4 @@ void spr_load_images(uint8_t bank)
         VERA.data0 = src[i];
     RAM_BANK = saved;
     spr_4bpp = true;
-    spr_image = VRAM_TURTLE;
-    spr_write_attr(spr_x, spr_y);
-}
-
-void spr_heading(uint8_t k)
-{
-    if (!spr_4bpp || k >= SPR_HEADINGS)
-        return;
-    spr_image = VRAM_TURTLE + (uint32_t)k * 128u;
-    spr_write_attr(spr_x, spr_y);
-}
-
-void spr_move(int16_t x, int16_t y)
-{
-    spr_x = x;
-    spr_y = y;
-    spr_write_attr(x, y);
 }

@@ -305,6 +305,24 @@ whether one is connected. 0 is the X16 KERNAL's keyboard joystick
 Start; left Shift Select), which counts as connected once a key is
 used; 1-4 are the SNES-style controller ports.
 
+### Several turtles (2026-12-16, Step 8c)
+
+Ours; UCBLogo has one turtle. After Atari Logo (1983), whose turtles
+are hardware sprites as ours are, but numbered 1-32 (Atari: 0-3).
+`TELL n` / `TELL [n ...]` chooses the turtles that turtle commands go
+to; a list may repeat a number (`TELL [1 1] FD 10` moves turtle 1
+twice, as Atari). `WHO` outputs the number, or the list if TELL was
+given a list. A turtle told for the first time appears at home (Atari's
+rule); the others start hidden. Each turtle has its own position,
+heading, pen (up/down, colour) and shown/hidden; WRAP/WINDOW/FENCE, the
+screen and FILLED are shared. With several told, a command runs for
+each in turn and an operation (XCOR, POS, ...) gives the first one's
+value; CLEARSCREEN clears once and homes each; FENCE needs every told
+turtle on the screen; a move that fails for one stops there (the
+earlier ones have moved). FILL, LABEL and FILLED use the first told
+turtle. Still to come (8c): ASK, EACH, shapes (Atari's SETSH, PUTSH,
+GETSH). Step 9: SETSP/SPEED, WHEN, TOUCHING, OVER.
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and

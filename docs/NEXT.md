@@ -566,7 +566,28 @@ names"): room.
   means gathering their callers into one bank or calling them through
   FAR wrappers; measure speed (perf gate) before keeping it. Integer
   division helpers are another ~2.8 KB but hot: leave them.
-- Then 8c multiple turtles: design below ("8c design").
+- *8c, first part done (2026-12-16): TELL, WHO, 32 turtles.* Design
+  below ("8c design"). Turtle n is sprite n; HAL `spr_set(n, x, y, k,
+  visible)` replaces spr_show/spr_move/spr_heading (no state per
+  sprite in the HAL). The current turtle's state is `turtle_cur`
+  (resident struct, turtle.c, bank 4 code unchanged apart from that);
+  the others wait in bank 14 (`services/turtles.c`, section
+  .bank14.data: data written at run time in a code bank, so only bank
+  14 code touches it); `turtle_select(n)` swaps. Per-turtle primitives
+  are TRT in prims.def (bank field BANK_TURTLE_EACH = 15, not a real
+  bank); `prim_call` runs them for each told turtle (far.c
+  turtle_each); FILL/LABEL/FILLED select the first told turtle first
+  (turtle_first). A hidden turtle's moves skip the sprite (as before:
+  without that, `circles` bench was 22% slower). Bench vs before:
+  squares 1.03-1.04 (1.03-1.04), circles 1.24-1.26 (1.24), circle_st
+  0.76-0.77 (0.75). Resident cost 157 bytes (C stack room 3,032 ->
+  2,875); bank 4 8,054 of 8,188; bank 14 3,428. `tests/turtles.lg`
+  (host 52/52, emulator 47/47); screenshot checked four turtles on the
+  X16 build.
+- *8c, next:* ASK and EACH as loop frames (prims/loops.c pattern, so a
+  THROW or error puts TELL's list back, as FOR's variable is; the CTL
+  values are all used, so share one, e.g. fold UNTIL into WHILE), then
+  shapes (SETSH/SHAPE/PUTSH/GETSH; see the design).
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
 on Atari Logo (1983; checked in its Reference Manual, archive.org

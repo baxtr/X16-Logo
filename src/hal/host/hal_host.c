@@ -23,8 +23,8 @@ static uint8_t cur_bank;
 uint8_t *hal_host_window;
 
 static uint8_t fb[GFX_HEIGHT][GFX_WIDTH];
-static bool spr_visible;
-static int16_t spr_x = GFX_WIDTH / 2, spr_y = GFX_HEIGHT / 2;
+/* turtle sprites 1..SPR_TURTLES, for the PPM's markers */
+static struct { bool visible; int16_t x, y; } spr[SPR_TURTLES + 1];
 static bool trace_snd;
 
 /* Ctrl+C (SIGINT) asks the running program to stop, as the STOP key
@@ -84,11 +84,12 @@ static void write_ppm(const char *path)
     for (int y = 0; y < GFX_HEIGHT; ++y)
         for (int x = 0; x < GFX_WIDTH; ++x) {
             uint8_t c = fb[y][x];
-            bool in_spr = spr_visible && x >= spr_x - 8 && x < spr_x + 8 &&
-                          y >= spr_y - 8 && y < spr_y + 8;
+            for (int n = 1; n <= SPR_TURTLES; ++n)
+                if (spr[n].visible && x >= spr[n].x - 8 && x < spr[n].x + 8 &&
+                    y >= spr[n].y - 8 && y < spr[n].y + 8 &&
+                    (x == spr[n].x || y == spr[n].y))
+                    c = 5; /* crude turtle marker: green cross */
             uint8_t rgb[3];
-            if (in_spr && (x == spr_x || y == spr_y))
-                c = 5; /* crude turtle marker: green cross */
             if (c < 16)
                 memcpy(rgb, pal16[c], 3);
             else
@@ -411,10 +412,16 @@ void screen_set(uint8_t mode) { screen_mode = mode; }
 uint8_t screen_get(void) { return screen_mode; }
 
 /* ---- sprite ---------------------------------------------------------- */
-void spr_show(bool visible) { spr_visible = visible; }
 void spr_load_images(uint8_t bank) { (void)bank; }
-void spr_heading(uint8_t k) { (void)k; }
-void spr_move(int16_t x, int16_t y) { spr_x = x; spr_y = y; }
+void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
+{
+    (void)k;
+    if (n >= 1 && n <= SPR_TURTLES) {
+        spr[n].visible = visible;
+        spr[n].x = x;
+        spr[n].y = y;
+    }
+}
 
 /* ---- sound ----------------------------------------------------------- */
 /* the same sum as the X16 test build, over the bytes the X16 writes to

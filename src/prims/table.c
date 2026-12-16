@@ -26,6 +26,9 @@
 #define G2(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_GRAPHICS2},   /* fill.c */
 #define B10(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_MATHS},   /* streams.c */
 #define WSP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_WORKSPACE},
+/* TRT: a turtle primitive run once per told turtle (far.c turtle_each) */
+#define TRT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLE_EACH},
+#define B14(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLES},   /* tell.c */
 
 const struct prim prims[] = {
 #include "prims/prims.def"

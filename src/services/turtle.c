@@ -13,9 +13,18 @@
 #define ONE    65536L
 #define HALF   32768L
 
-static fix16 tx, ty, th;      /* position, heading */
-static bool  pen = true, shown = true;
-static uint8_t color = 1, mode = TURTLE_WRAP;
+/* the current turtle (turtles.c swaps others in); resident, as every
+   variable of a banked file is */
+struct turtle_state turtle_cur = {0, 0, 0, true, true, 1};
+static uint8_t mode = TURTLE_WRAP;
+/* short names for the current turtle's fields, so the engine reads as
+   it did with one turtle (none of these names is used otherwise here) */
+#define tx    turtle_cur.x
+#define ty    turtle_cur.y
+#define th    turtle_cur.h
+#define pen   turtle_cur.pen
+#define shown turtle_cur.shown
+#define color turtle_cur.color
 
 /* ---- fixed-point trigonometry ----------------------------------------- */
 
@@ -195,13 +204,20 @@ static void show_graphics(void)
         screen_set(SCREEN_SPLIT);
 }
 
+/* the current turtle's sprite: its place and the nearest of the
+   SPR_HEADINGS images (one every 10 degrees). Nothing for a hidden
+   turtle (turtle_show hides the sprite): moves stay as fast as with
+   one turtle. */
 static void place_sprite(void)
 {
-    if (shown) {
-        /* nearest of the SPR_HEADINGS images, one every 10 degrees */
-        spr_heading((uint8_t)(((th + FIX16(5)) / FIX16(10)) % SPR_HEADINGS));
-        spr_move(px(tx), py(ty));
-    }
+    if (!shown)
+        return;
+    /* th is in [0, 360), so k is 0..36, and 36 is 0 again (a compare,
+       not %, which would bring in a resident division helper) */
+    uint8_t k = (uint8_t)((th + FIX16(5)) / FIX16(10));
+    if (k == SPR_HEADINGS)
+        k = 0;
+    spr_set(turtle_num, px(tx), py(ty), k, true);
 }
 
 /* v moved by whole multiples of size * ONE so that its pixel p lands in
@@ -284,7 +300,6 @@ void turtle_init(void)
     color = 1;
     mode = TURTLE_WRAP;
     spr_load_images(BANK_SPRITES);
-    spr_show(true);
     /* like CLEARSCREEN, but stay in TEXTSCREEN until the turtle is used */
     turtle_clean();
     tx = ty = th = 0;
@@ -293,10 +308,13 @@ void turtle_init(void)
 
 void turtle_clean(void) { gfx_clear(0); }
 
+/* CLEARSCREEN runs once per told turtle (TRT): the screen is cleared
+   for the first only */
 void turtle_clearscreen(void)
 {
     show_graphics();
-    turtle_clean();
+    if (turtle_each_i == 0)
+        turtle_clean();
     tx = ty = th = 0;
     place_sprite();
 }
@@ -338,8 +356,10 @@ uint8_t turtle_color(void) { return color; }
 void turtle_show(bool s)
 {
     shown = s;
-    spr_show(s);
-    place_sprite();
+    if (s)
+        place_sprite();
+    else
+        spr_set(turtle_num, 0, 0, 0, false);
 }
 
 bool turtle_shown(void) { return shown; }
@@ -364,11 +384,11 @@ BANKED_ENTRY void turtle_outline_impl(uint16_t base, uint16_t n)
     }
 }
 
-BANKED_ENTRY bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen)
+BANKED_ENTRY bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pc)
 {
     *x = px(tx);
     *y = py(ty);
-    *pen = color;
+    *pc = color;
     return on_screen(*x, *y);
 }
 void turtle_setmode(uint8_t m) { mode = m; }

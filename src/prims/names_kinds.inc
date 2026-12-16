@@ -16,6 +16,8 @@
 #define G2(n, f, d, lo, hi)   PN_ITEM(n)
 #define B10(n, f, d, lo, hi)  PN_ITEM(n)
 #define WSP(n, f, d, lo, hi)  PN_ITEM(n)
+#define TRT(n, f, d, lo, hi)  PN_ITEM(n)
+#define B14(n, f, d, lo, hi)  PN_ITEM(n)
 #else
 #undef PN_KINDS_ON
 #undef MATH
@@ -31,4 +33,6 @@
 #undef G2
 #undef B10
 #undef WSP
+#undef TRT
+#undef B14
 #endif

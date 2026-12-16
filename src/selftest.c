@@ -74,8 +74,7 @@ static void draw_demo(void)
     for (int16_t x = 0; x < 256; ++x)
         gfx_line(32 + x, 196, 32 + x, 206, (uint8_t)x);
 
-    spr_move(cx, cy);
-    spr_show(true);
+    spr_set(1, cx, cy, 0, true);
 }
 
 static void beep(void)

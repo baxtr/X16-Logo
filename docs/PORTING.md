@@ -25,7 +25,7 @@ test/profiling hooks).
 ## What a port provides
 
 1. **Every function in `hal.h`.** Each group says what it must do.
-   Sound (`snd_*`, `fm_*`), the turtle sprite (`spr_*`) and screen
+   Sound (`snd_*`, `fm_*`), the turtle sprites (`spr_*`, one per turtle) and screen
    layout (`screen_set`) may do nothing on a machine without them.
 2. **Banked RAM, or a flat-memory imitation of it.** The heap and the
    evaluator stack live in 8 KB banks seen through one window

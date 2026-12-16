@@ -305,6 +305,8 @@ obj p_mousepos(void);
 obj p_clickpos(void);
 obj p_buttonp(void);
 obj p_button(void);
+obj p_tell(void);
+obj p_who(void);
 obj p_joystick(void);
 obj p_joystickp(void);
 obj p_polystart(void);

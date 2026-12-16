@@ -37,7 +37,9 @@ SECTIONS {
         .bank11 { *(.bank11.text .bank11.text.* .bank11.rodata .bank11.rodata.*) }
         .bank12 { *(.bank12.text .bank12.text.* .bank12.rodata .bank12.rodata.*) }
         .bank13 { *(.bank13.text .bank13.text.* .bank13.rodata .bank13.rodata.*) }
-        .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.*) }
+        /* bank 14 also holds data written at run time (.bank14.data:
+           the turtles' stored state, services/turtles.c) */
+        .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.* .bank14.data .bank14.data.*) }
     } >bankwin
 }
 

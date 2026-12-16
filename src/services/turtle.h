@@ -13,6 +13,7 @@
 #define SERVICES_TURTLE_H
 
 #include "core/obj.h"
+#include "hal/hal.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -23,8 +24,31 @@ typedef int32_t fix16;
    that would end beyond it fails like a FENCE move. */
 #define TURTLE_LIMIT 8191
 
-/* what happens at the screen edge */
+/* what happens at the screen edge (one mode for all the turtles) */
 enum { TURTLE_WRAP, TURTLE_WINDOW, TURTLE_FENCE };
+
+/* ---- several turtles (Step 8c; services/turtles.c, bank 14) ----------
+   Turtles 1..TURTLES; turtle n shows as sprite n (hal.h). The engine
+   below works on the current turtle, whose state is turtle_cur; the
+   others' state waits in bank 14 (turtles.c), and turtle_select(n)
+   swaps turtle n in. TELL sets the told list; a primitive marked "per
+   turtle" in prims.def (TRT) runs once for each told turtle, selected
+   in turn (turtle_each in far.c). Position, heading, pen and shown
+   belong to each turtle; the edge mode, FILLED's recording and the
+   screen are shared. */
+#define TURTLES SPR_TURTLES
+struct turtle_state {
+    fix16 x, y, h;          /* position, heading */
+    bool pen, shown;
+    uint8_t color;          /* pen colour */
+};
+extern struct turtle_state turtle_cur;   /* the current turtle (resident) */
+extern uint8_t turtle_num;               /* its number, 1..TURTLES */
+extern uint8_t told[TURTLES], told_n;    /* TELL's turtles, in order */
+extern bool told_list;                   /* TELL was given a list (WHO) */
+extern uint8_t turtle_each_i;            /* turtle_each: index in told */
+void turtle_select(uint8_t n);           /* from any bank (far.c) */
+void turtles_init(void);                 /* turtles.c: after turtle_init */
 
 void  turtle_init(void);                /* clear screen, home, pen down, shown */
 void  turtle_clearscreen(void);         /* clean + home (no line drawn) */
