@@ -34,11 +34,11 @@ X16_PRG   := $(X16_DIR)/LOGO.PRG
 X16_BNK   := $(X16_DIR)/LOGO.BNK
 X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
 X16_LD    := src/hal/x16/logo.ld
-X16_BANKS := 1 2 3 4 6 7 8 9 10 11 12 13  # code banks linked from the ELF
-# LOGO.BNK holds banks 1-13 in order: code banks 1-4, the data bank 5
-# (BANK_SPRITES), then code banks 6-13; CODE_BANKS in src/core/bank.h counts all
+X16_BANKS := 1 2 3 4 6 7 8 9 10 11 12 13 14  # code banks linked from the ELF
+# LOGO.BNK holds banks 1-14 in order: code banks 1-4, the data bank 5
+# (BANK_SPRITES), then code banks 6-14; CODE_BANKS in src/core/bank.h counts all
 X16_BNK_IMAGES = $(foreach b,1 2 3 4,$(X16_DIR)/bank$(b).bin) assets/sprites/TURTLES.BIN \
-                 $(foreach b,6 7 8 9 10 11 12 13,$(X16_DIR)/bank$(b).bin)
+                 $(foreach b,6 7 8 9 10 11 12 13 14,$(X16_DIR)/bank$(b).bin)
 HOST_BIN  := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src/hal/*.c)

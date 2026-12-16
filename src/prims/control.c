@@ -44,9 +44,9 @@ BANKED_ENTRY bool test_get_impl(void)
     if (v == UNBOUND) {
         err_begin();
         err_code = 25;
-        err_str(prims[cur_prim].name);
+        err_str(prim_name(cur_prim));
         err_str(BSTR(" without TEST"));
         err_throw();
     }
-    return (v == w_true) != (prims[cur_prim].name[2] == 'f');
+    return (v == w_true) != (prim_name(cur_prim)[2] == 'f');
 }

@@ -39,7 +39,7 @@ obj template_setup(bool is_apply);   /* procref to run on pargs */
 typedef obj (*prim_fn)(void);   /* inputs in pargs[0..pargc-1] */
 
 struct prim {
-    const char *name;
+    uint16_t name;      /* offset in prim_names (bank BANK_NAMES, names.h) */
     prim_fn fn;
     uint8_t dflt, min, max;
     uint8_t ctl : 4;    /* CTL_* */
@@ -63,6 +63,8 @@ enum {
 
 extern const struct prim prims[];
 extern const uint16_t nprims;
+/* primitive i's name, in a resident buffer the next call reuses (table.c) */
+const char *prim_name(uint16_t i);
 
 /* evaluator registers shared with primitives */
 extern obj pargs[ARGS_MAX];

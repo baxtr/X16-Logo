@@ -549,15 +549,27 @@ call), C stack room 1,295.
 **Resume here (2026-12-16):** 8a and 8b are done, hand-tests included
 (joysticks 2026-12-15; the real-mouse list above waits until after
 Dec 28). Working on step 1 of the agreed order (below, "Missing UCBLogo
-names"): room. Resident C stack room is 1,295 (the build fails below
-1,024); bank 13 has ~500 bytes free, bank 4 (turtle) 52. Plan: add code
-bank 14 (minimum RAM 240 -> 248 KB) and free resident room, starting
-with the primitive names (1.8 KB) and then the compiler's float and
-64-bit helpers (~5 KB resident, shared by several banks). Then 8c
-multiple turtles: decide the commands with Tim (UCBLogo has none;
-MSWLogo has SETTURTLE n / TURTLE; per-turtle position, heading, pen,
-colour, shown; a sprite each, 1 upwards, as sprite 0 is the mouse
-pointer).
+names"): room.
+- *Done 2026-12-16: primitive names out of resident RAM.* New code bank
+  14 (BANK_NAMES; minimum RAM 240 -> 248 KB). The table entries moved
+  to `src/prims/prims.def`, included by `table.c` (the resident table,
+  now holding each name's offset) and `names.c` (the names, in bank 14);
+  `names.h` gets the offsets at compile time (offsetof on a struct with
+  one member per entry, named after its line), so `prims[]` stays const.
+  Code reads a name with `prim_name(i)`, which copies it out of the bank.
+  C stack room 1,295 -> 3,032 bytes; bank 14 has 1,802 of 8,188 used.
+  Host tests 51/51, emulator 46/46 (2 MB and 512 KB), emu-test passes.
+- *Next: the compiler's float and 64-bit helpers* (`__mulsf3`,
+  `__addsf3`, `__divsf3`, `__floatsisf`, `__floatunsisf`, compares,
+  `__muldi3` ...): about 5.3 KB of resident code, called from banks 2, 9,
+  10 and some resident code (`num_to_int`, `arg_fix16`). Moving them
+  means gathering their callers into one bank or calling them through
+  FAR wrappers; measure speed (perf gate) before keeping it. Integer
+  division helpers are another ~2.8 KB but hot: leave them.
+- Then 8c multiple turtles: decide the commands with Tim (UCBLogo has
+  none; MSWLogo has SETTURTLE n / TURTLE; per-turtle position, heading,
+  pen, colour, shown; a sprite each, 1 upwards, as sprite 0 is the mouse
+  pointer).
 
 **To return to soon (Tim, 2026-12-11): drawing without the turtle.**
 Tim asked whether there is a line primitive independent of the turtle
@@ -619,13 +631,10 @@ About 120 real gaps (~70 features, many are aliases):
   object system (`ASK TALKTO KINDOF ONEOF HAVE SELF PARENTS SOMETHING
   ...`).
 - **Clash with the rest of Step 8:**
-  - *Resident room is the shared limit.* Every primitive costs about
-    8 bytes of table plus its name (both resident), ~15 bytes. C stack
-    room is 1,295 and the build fails below 1,024: about 18 more names
-    in all. 8c (turtle commands), the turtle-free LINE/SETPIXEL/PIXEL/
-    FILLAT and 8d all need some. Before adding many names, free
-    resident room (e.g. move primitive names out of resident RAM), which
-    helps Step 8 as well.
+  - *Resident room is the shared limit.* Every primitive costs 8 bytes
+    of resident table (its name is in bank 14 since 2026-12-16). C stack
+    room is 3,032 and the build fails below 1,024: room for the names,
+    but the code behind them must go in banks, not resident RAM.
   - *Pen and graphics names belong with 8c/8d:* pen mode, pen size, BG,
     PALETTE, TOWARDS and ARC are per-turtle state (8c) or depend on the
     640x480 4-colour mode (8d). Do them with or after those.

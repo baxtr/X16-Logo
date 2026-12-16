@@ -52,7 +52,7 @@ void err_str(const char *s)
 void err_procref(obj p)
 {
     if (IS_FIX(p))
-        err_str(prims[fixval(p)].name);
+        err_str(prim_name((uint16_t)fixval(p)));
     else if (is_tag(p, T_PROC))   /* a template shows with its brackets */
         print_obj(node_a(p), true, err_putc);
     else

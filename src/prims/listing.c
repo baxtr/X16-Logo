@@ -69,7 +69,7 @@ static bool redefinable(const char *name)
 static bool fixed_primitive(obj bind)
 {
     return bind != NIL && IS_FIX(node_b(bind)) &&
-           !redefinable(prims[fixval(node_b(bind))].name);
+           !redefinable(prim_name((uint16_t)fixval(node_b(bind))));
 }
 
 static NORETURN void err_primitive(obj name)
@@ -229,9 +229,11 @@ obj p_primitives(void)
     lbuild lb;
     lb_init(&lb);
     PROTECT(lb.head);
-    for (uint16_t i = 0; i < nprims; ++i)
-        if (prims[i].name[0] != '{')
-            lb_add(&lb, intern_cstr(prims[i].name));
+    for (uint16_t i = 0; i < nprims; ++i) {
+        const char *pn = prim_name(i);
+        if (pn[0] != '{')
+            lb_add(&lb, intern_cstr(pn));
+    }
     for (uint8_t i = 0; i < NOPERATORS; ++i)
         lb_add(&lb, *operators[i]);
     UNPROTECT(1);
@@ -495,7 +497,7 @@ static obj primitive_named(obj name)
 {
     uint8_t n = word_text(word_canon(name), txt_a);
     for (uint16_t i = 0; i < nprims; ++i) {
-        const char *pn = prims[i].name;
+        const char *pn = prim_name(i);
         uint8_t k = 0;
         while (k < n && pn[k] == txt_a[k])
             ++k;

@@ -369,6 +369,9 @@ another language (see §11, Forth), and free of GC interactions.
         full: new code goes elsewhere. Minimum RAM 232 KB.
       - After Step 7 (2026-12-11, Tim): code bank 13 (BANK_GRAPHICS2,
         empty, for Step 8's FILL and LABEL); minimum RAM 240 KB.
+      - Room work (2026-12-16): code bank 14 (BANK_NAMES) holds the
+        primitives' names, out of resident RAM; C stack room 1,295 ->
+        3,032 bytes. Minimum RAM 248 KB.
 - [ ] **Step 8 — Extras.** Checkpoints (proposed 2026-12-11): 8a
       `FILL`, `LABEL` and `FILLED` (bank 13; done 2026-12-11); 8b mouse
       and joystick (done 2026-12-11); 8c multiple

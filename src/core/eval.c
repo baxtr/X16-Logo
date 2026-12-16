@@ -523,7 +523,7 @@ static obj control(uint8_t ctl)
             err_begin();
             err_code = 31;
             err_str("Can only use ");
-            err_str(prims[cur_prim].name);
+            err_str(prim_name(cur_prim));
             err_str(" inside a procedure");
             err_throw();
         }

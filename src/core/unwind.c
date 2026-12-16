@@ -274,5 +274,5 @@ static const char *const op_names[P__FIRST_GENERAL] = {
 BANKED_ENTRY void err_prim_name_impl(void)
 {
     err_str(cur_infix && cur_prim < P__FIRST_GENERAL ? op_names[cur_prim]
-                                                     : prims[cur_prim].name);
+                                                     : prim_name(cur_prim));
 }
