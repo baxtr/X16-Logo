@@ -413,6 +413,20 @@ another language (see §11, Forth), and free of GC interactions.
       anything per-frame belongs in native code; interpreter speed-ups
       (procedure calls, variable lookup) come first.
 
+      Parsing decisions (Tim, 2026-12-16):
+      - **Explicit parse command**, for a whole file or for named
+        procedures, so a game pays the first-call parse (runparse +
+        treeify of the whole body) before play starts, not mid-game.
+      - **Throw away fewer parsed trees** on redefinition: today every
+        TO/DEFINE/LOAD bumps `defgen` and every procedure re-parses.
+        Only do this where it can't cause subtle bugs. A new body with
+        the same inputs can't change how other code parses; a change of
+        input count, or a new name, can.
+      - **The inner-list cache** (`list_trees`, eval.c, 32 entries,
+        wiped at each collection and on each `defgen` change): profile
+        first to see whether re-parsing after collections really costs
+        games anything before changing it; a bug here would be subtle.
+
 ## 9. Development environment
 
 - llvm-mos-sdk (macOS arm64 release) installed outside the repo; path set via
