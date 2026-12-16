@@ -238,14 +238,24 @@ uint32_t gfx_checksum(void);
    mouse pointer. The HAL keeps no state per sprite: spr_set gives all
    of it each time. */
 #define SPR_TURTLES 32
-/* sprite n centred on screen pixel (x, y), showing turtle image k
-   (heading 10*k degrees; any k before spr_load_images: a plain arrow) */
+/* sprite n centred on screen pixel (x, y), showing image k: the turtle
+   at heading 10*k (k < SPR_HEADINGS), the triangle at heading 20*(k -
+   SPR_IMG_TRIANGLE), or shape k - SPR_IMG_SHAPE + 1. Before
+   spr_load_images every turtle or triangle image is a plain arrow. */
+#define SPR_HEADINGS     36
+#define SPR_TRI_HEADINGS 18
+#define SPR_IMG_TRIANGLE 36
+#define SPR_IMG_SHAPE    64
+#define SPR_SHAPES       32   /* PUTSH shapes 1..32, 16x16, 8 bpp */
 void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible);
-/* Copy the 36 turtle images (4 bpp, 128 bytes each; see
-   tools/make_sprites.py) from a banked-RAM data bank into VRAM and use
-   them from then on; restores the RAM bank. */
-#define SPR_HEADINGS 36
+/* Copy the turtle's 36 images then the triangle's 18 (4 bpp, 128 bytes
+   each; tools/make_sprites.py) from a banked-RAM data bank into VRAM
+   and use them from then on. Restores the RAM bank. (Shapes are made
+   blank by the caller: turtles_init, with spr_shape_put_row.) */
 void spr_load_images(uint8_t bank);
+/* row r (0..15) of shape s (1..SPR_SHAPES): 16 colours, 0 transparent */
+void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px);
+void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px);
 
 /* ---- sound (VERA PSG) ------------------------------------------------ */
 #define SND_VOICES 16

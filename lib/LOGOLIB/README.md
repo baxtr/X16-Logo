@@ -9,7 +9,8 @@ LOGO.PRG; the build copies it there.
 
 Contents: `MAP MAP.SE FILTER FIND REDUCE CROSSMAP CASCADE CASCADE.2
 TRANSFER REMOVE REMDUP COMBINE PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE`,
-`ARCSIN ARCCOS` (degrees; not in UCBLogo), `LIBRARY` (lists these
+`ARCSIN ARCCOS` (degrees; not in UCBLogo), `ATARI.SHAPE` (Atari Logo
+shapes for PUTSH; not in UCBLogo), `LIBRARY` (lists these
 without loading them, from `INDEX.TXT`: each file's name and first comment
 line, made by `tools/make_lib_index.py` when the library changes; give
 every new file a usage line first), `LOAD` (over the primitive

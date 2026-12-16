@@ -329,8 +329,17 @@ told turtle in turn runs the whole list, with WHO giving that turtle
 (`EACH [SETH 90 * WHO]`). Both put the told turtles back afterwards,
 also after an error, THROW, or STOP/OUTPUT leaving a procedure from
 inside the list. ASK doesn't show a turtle it hasn't been TELLed.
-Still to come (8c): shapes (Atari's SETSH, PUTSH, GETSH). Step 9:
-SETSP/SPEED, WHEN, TOUCHING, OVER.
+Shapes (as Atari Logo): `SETSH n` gives the told turtles shape n
+(SHAPE outputs the current one). 0 or the word TURTLE is the turtle and
+the word TRIANGLE the classic Logo triangle; both turn with the heading
+(the triangle every 20 degrees). Shapes 1-32 (Atari: 1-15) start blank
+and don't turn: `PUTSH n rows` sets one from 16 rows of 16 colour
+numbers (0-255, the pen colours; 0 transparent), checked in full
+before any is written; `GETSH n` outputs them. Atari's PUTSH/GETSH use
+16 numbers of 8 bits each instead; the library's `ATARI.SHAPE numbers
+(colour)` turns those into rows, each bit two pixels wide. Not yet:
+Atari's shape editor EDSH, other sprite sizes. Step 9: SETSP/SPEED,
+WHEN, TOUCHING, OVER.
 
 ### Disk listings (2026-12-11)
 

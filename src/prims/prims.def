@@ -243,6 +243,8 @@ TRT("hideturtle", p_hideturtle, 0, 0, 0)
 TRT("ht", p_hideturtle, 0, 0, 0)
 TRT("shownp", p_shownp, 0, 0, 0)
 TRT("shown?", p_shownp, 0, 0, 0)
+TRT("setsh", p_setsh, 1, 1, 1)   /* shapes (8c), as Atari Logo */
+TRT("shape", p_shape, 0, 0, 0)
 TURT("wrap", p_wrap, 0, 0, 0)
 TURT("window", p_window, 0, 0, 0)
 TRT("fence", p_fence, 0, 0, 0)   /* each told turtle must be on screen */
@@ -316,3 +318,5 @@ PRIM("nodes", p_nodes, 0, 0, 0)
 /* several turtles (prims/tell.c, bank 14) */
 B14("tell", p_tell, 1, 1, 1)
 B14("who", p_who, 0, 0, 0)
+B14("putsh", p_putsh, 2, 2, 2)   /* prims/shapes.c */
+B14("getsh", p_getsh, 1, 1, 1)

@@ -27,7 +27,7 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            "hal_fopen", "hal_freadline", "hal_fclose", "hal_fgetc",
            "hal_dir_open", "hal_dir_next", "hal_dir_close",
            "logo_setup", "err_where", "err_obj", "err_prim_name",
-           "turtle_pixel", "turtle_select", "turtle_each", "turtles_set", "turtles_who", "mouse_start", "turtle_outline", "edit_fill", "edit_run", "edit_start", "edit_room", "edit_rewind", "edit_readline",
+           "turtle_pixel", "turtle_select", "turtle_each", "turtles_set", "turtles_who", "shape_arg", "shape_obj", "mouse_start", "turtle_outline", "edit_fill", "edit_run", "edit_start", "edit_room", "edit_rewind", "edit_readline",
            "test_reports",   # the test build's end-of-run reports (main.c)
            "bg_irq"}  # bg_irq: the sound interrupt stub (src/hal/x16/sndirq.s)
 # functions whose address is taken into the primitive table are called

@@ -140,16 +140,50 @@ static const char turtle_img[16][17] = {
 
 static bool spr_4bpp;   /* the 36 turtle images are loaded (else the arrow) */
 
+/* Sprite images are 32-byte aligned and VERA takes their address / 32
+   (12 bits), so image places are kept in those units: 16-bit sums,
+   which keeps this resident code small. */
+#define UNITS(a) ((uint16_t)((a) >> 5))
+
+/* shape s's image (1..SPR_SHAPES, in two areas: vera.h), in units */
+static __attribute__((noinline)) uint16_t shape_units(uint8_t s)
+{
+    --s;
+    if (s < SHAPES_IN_A)
+        return UNITS(VRAM_SHAPES_A) + s * 8u;   /* 256 bytes = 8 units */
+    return UNITS(VRAM_SHAPES_B) + (uint8_t)(s - SHAPES_IN_A) * 8u;
+}
+
+/* data port 0 at row r of shape s. Shapes start on 256-byte
+   boundaries, so adding the row (r * 16 < 256) never carries out of
+   the low byte: the address is units << 5 in 17 bits, written as
+   vera_addr0 would without 32-bit sums. */
+static __attribute__((noinline)) void shape_row_addr(uint8_t s, uint8_t r)
+{
+    uint16_t u = shape_units(s);
+    VERA.control = 0;   /* ADDRSEL = 0 */
+    VERA.address = (uint16_t)(u << 5) | (uint8_t)(r << 4);
+    VERA.address_hi = (uint8_t)(u >> 11) | VERA_INC_1;
+}
+
 void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 {
-    uint32_t img = VRAM_TURTLE;
-    if (spr_4bpp && k < SPR_HEADINGS)
-        img += (uint32_t)k * 128u;
+    uint16_t img = UNITS(VRAM_TURTLE);   /* the arrow, until the images load */
+    bool b8 = !spr_4bpp;
+    if (k >= SPR_IMG_SHAPE) {
+        img = shape_units((uint8_t)(k - SPR_IMG_SHAPE + 1));
+        b8 = true;
+    } else if (spr_4bpp) {
+        if (k >= SPR_IMG_TRIANGLE)
+            img = UNITS(VRAM_TRIANGLE) + (uint8_t)(k - SPR_IMG_TRIANGLE) * 4u;   /* 128 bytes */
+        else
+            img += k * 4u;
+    }
     uint16_t sx = (uint16_t)(x - 8) & 0x3FF;
     uint16_t sy = (uint16_t)(y - 8) & 0x3FF;
     vera_addr0(VRAM_SPRATTR + (uint16_t)n * 8, VERA_INC_1);
-    VERA.data0 = (uint8_t)(img >> 5);                                /* addr 12:5 */
-    VERA.data0 = (spr_4bpp ? 0 : 0x80) | (uint8_t)((img >> 13) & 0x0F); /* 16:13, 8bpp flag */
+    VERA.data0 = (uint8_t)img;                                 /* addr 12:5 */
+    VERA.data0 = (b8 ? 0x80 : 0) | (uint8_t)(img >> 8);        /* 16:13, 8bpp flag */
     VERA.data0 = (uint8_t)sx;
     VERA.data0 = (uint8_t)(sx >> 8);
     VERA.data0 = (uint8_t)sy;
@@ -191,10 +225,29 @@ void spr_load_images(uint8_t bank)
 {
     uint8_t saved = RAM_BANK;
     RAM_BANK = bank;
+    /* the turtle's images, then (at i == the turtle's size) the
+       triangle's, which go to their own place */
     const uint8_t *src = (const uint8_t *)0xA000;
     vera_addr0(VRAM_TURTLE, VERA_INC_1);
-    for (uint16_t i = 0; i < SPR_HEADINGS * 128u; ++i)
+    for (uint16_t i = 0; i < (SPR_HEADINGS + SPR_TRI_HEADINGS) * 128u; ++i) {
+        if (i == SPR_HEADINGS * 128u)
+            vera_addr0(VRAM_TRIANGLE, VERA_INC_1);
         VERA.data0 = src[i];
+    }
     RAM_BANK = saved;
     spr_4bpp = true;
+}
+
+void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px)
+{
+    shape_row_addr(s, r);
+    for (uint8_t i = 0; i < 16; ++i)
+        VERA.data0 = px[i];
+}
+
+void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px)
+{
+    shape_row_addr(s, r);
+    for (uint8_t i = 0; i < 16; ++i)
+        px[i] = VERA.data0;
 }

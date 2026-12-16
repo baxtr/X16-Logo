@@ -58,6 +58,11 @@ __attribute__((noinline)) void turtles_set(obj x, bool show) { FARV(BANK_TURTLES
 obj p_who(void);
 __attribute__((noinline)) obj turtles_who(void) { return FAR(BANK_TURTLES, p_who()); }
 
+uint8_t shape_arg_impl(obj x);
+__attribute__((noinline)) uint8_t shape_arg(obj x) { return FAR(BANK_TURTLES, shape_arg_impl(x)); }
+obj shape_obj_impl(uint8_t s);
+__attribute__((noinline)) obj shape_obj(uint8_t s) { return FAR(BANK_TURTLES, shape_obj_impl(s)); }
+
 void turtle_select_impl(uint8_t n);
 __attribute__((noinline)) void turtle_select(uint8_t n) { FARV(BANK_TURTLES, turtle_select_impl(n)); }
 

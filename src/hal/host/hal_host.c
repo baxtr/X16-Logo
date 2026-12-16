@@ -412,7 +412,11 @@ void screen_set(uint8_t mode) { screen_mode = mode; }
 uint8_t screen_get(void) { return screen_mode; }
 
 /* ---- sprite ---------------------------------------------------------- */
+/* shapes, so GETSH reads back what PUTSH wrote */
+static uint8_t shapes[SPR_SHAPES][16][16];
 void spr_load_images(uint8_t bank) { (void)bank; }
+void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px) { memcpy(shapes[s - 1][r], px, 16); }
+void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px) { memcpy(px, shapes[s - 1][r], 16); }
 void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 {
     (void)k;

@@ -1,0 +1,37 @@
+0
+triangle
+0
+32
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+16
+true
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+7
+7
+triangle
+7
+triangle
+putsh doesn't like [1 2 3] as input
+putsh doesn't like 256 as input
+putsh doesn't like [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17] as input
+putsh doesn't like [[0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 255] [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 255] [0 1 2 3 4 5 6 7 8
+putsh doesn't like [1 2] as input
+putsh doesn't like 0 as input
+putsh doesn't like 33 as input
+getsh doesn't like 0 as input
+getsh doesn't like a as input
+true
+setsh doesn't like 33 as input
+setsh doesn't like -1 as input
+setsh doesn't like square as input
+setsh doesn't like [1] as input
+[1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]
+[1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 1]
+[0 0 0 0 0 0 0 0 0 0 0 0 5 5 0 0]
+true
+atari.shape doesn't like [1 2 3] as input  in atari.shape
+[( throw "error ( se "atari.shape [doesn't like] ( list :atari.x ) [as input] ) )]
+atari.shape doesn't like 256 as input  in atari.shape.row
+[( throw "error ( se "atari.shape [doesn't like] ( list :atari.x ) [as input] ) )]
+atari.shape doesn't like 300 as input  in atari.shape
+[( throw "error ( se "atari.shape [doesn't like] ( list :atari.x ) [as input] ) )]

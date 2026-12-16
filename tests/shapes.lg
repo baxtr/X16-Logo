@@ -1,0 +1,54 @@
+; turtle shapes (Step 8c): SETSH SHAPE PUTSH GETSH, ATARI.SHAPE
+print shape
+setsh "triangle
+print shape
+setsh "TURTLE
+print shape
+setsh 32
+print shape
+setsh 0
+; shapes start blank
+print first getsh 1
+print count getsh 32
+; PUTSH and GETSH: 16 rows of 16 colours
+make "row [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 255]
+make "rows []
+repeat 16 [make "rows lput :row :rows]
+putsh 7 :rows
+print (getsh 7) = :rows
+print first getsh 8
+; each turtle has its own shape; SETSH goes to every told turtle
+tell [1 2]
+setsh 7
+tell 2 print shape
+tell 1 setsh "triangle
+tell [2 1] print shape
+tell 1 print shape
+print ask 2 [shape]
+each [print shape]
+; errors: nothing is written if any part is wrong
+putsh 7 lput [1 2 3] bf :rows
+putsh 7 lput [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 256] bf :rows
+putsh 7 lput [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17] bf :rows
+putsh 7 bf :rows
+putsh 7 [1 2]
+putsh 0 :rows
+putsh 33 :rows
+getsh 0
+getsh "a
+print (getsh 7) = :rows
+setsh 33
+setsh -1
+setsh "square
+setsh [1]
+; Atari Logo's 16 numbers, each bit two pixels wide
+make "box atari.shape [255 129 129 129 129 129 129 129 129 129 129 129 129 129 129 255]
+show first :box
+show item 2 :box
+show item 2 (atari.shape [1 2 4 8 16 32 64 128 0 0 0 0 0 0 0 255] 5)
+putsh 1 :box
+print (getsh 1) = :box
+atari.shape [1 2 3]
+atari.shape [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 256]
+(atari.shape [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16] 300)
+tell 1

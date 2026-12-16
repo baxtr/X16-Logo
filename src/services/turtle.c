@@ -15,7 +15,7 @@
 
 /* the current turtle (turtles.c swaps others in); resident, as every
    variable of a banked file is */
-struct turtle_state turtle_cur = {0, 0, 0, true, true, 1};
+struct turtle_state turtle_cur = {0, 0, 0, true, true, 1, 0};
 static uint8_t mode = TURTLE_WRAP;
 /* short names for the current turtle's fields, so the engine reads as
    it did with one turtle (none of these names is used otherwise here) */
@@ -204,10 +204,10 @@ static void show_graphics(void)
         screen_set(SCREEN_SPLIT);
 }
 
-/* the current turtle's sprite: its place and the nearest of the
-   SPR_HEADINGS images (one every 10 degrees). Nothing for a hidden
-   turtle (turtle_show hides the sprite): moves stay as fast as with
-   one turtle. */
+/* the current turtle's sprite: its place and image. The turtle has
+   an image every 10 degrees, the triangle every 20, and a PUTSH shape
+   one (it doesn't turn). Nothing for a hidden turtle (turtle_show
+   hides the sprite): moves stay as fast as with one turtle. */
 static void place_sprite(void)
 {
     if (!shown)
@@ -217,7 +217,23 @@ static void place_sprite(void)
     uint8_t k = (uint8_t)((th + FIX16(5)) / FIX16(10));
     if (k == SPR_HEADINGS)
         k = 0;
+    uint8_t s = turtle_cur.shape;
+    if (s == SHAPE_TRIANGLE) {
+        k = (uint8_t)((k + 1) >> 1);   /* nearest 20 degrees */
+        if (k == SPR_TRI_HEADINGS)
+            k = 0;
+        k += SPR_IMG_TRIANGLE;
+    } else if (s) {
+        k = (uint8_t)(SPR_IMG_SHAPE - 1 + s);
+    }
     spr_set(turtle_num, px(tx), py(ty), k, true);
+}
+
+/* SETSH: the current turtle's shape (0..SPR_SHAPES, SHAPE_TRIANGLE) */
+void turtle_setshape(uint8_t s)
+{
+    turtle_cur.shape = s;
+    place_sprite();
 }
 
 /* v moved by whole multiples of size * ONE so that its pixel p lands in

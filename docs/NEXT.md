@@ -598,7 +598,31 @@ names"): room.
   unchanged (whileloop 2.40-2.41 / 2.40-2.42 before; forloop, foreach,
   squares the same). tests/turtles.lg covers both; host 52/52,
   emulator 47/47.
-- *8c, next:* shapes (SETSH/SHAPE/PUTSH/GETSH; see the design).
+- *8c, shapes done (2026-12-16).* Decided with Tim: user shapes 1-32,
+  16x16, 8 bpp (any colours), no turning; the triangle as a second
+  turning shape (visible among many turtles), 18 headings (every 20
+  degrees: VRAM and bank 5 have no room for 36 beside 32 full-colour
+  shapes); Atari's 8x16 bit shapes through the library's ATARI.SHAPE
+  (loaded only when used), each bit two pixels wide. VRAM (vera.h):
+  triangle $13100, shapes 1-9 $13A00, 10-32 $19600 (both 256-aligned).
+  `tools/make_sprites.py` draws the triangle (white outline, dark grey
+  edge) after the turtle in TURTLES.BIN (6,912 bytes; the turtle's
+  images unchanged). HAL: image numbers in spr_set (SPR_IMG_TRIANGLE
+  36, SPR_IMG_SHAPE 64), `spr_shape_put_row/get_row`; sums in 32-byte
+  units keep it small. SETSH/SHAPE are per-turtle (bank 4, via
+  shape_arg/shape_obj in bank 14); PUTSH/GETSH in prims/shapes.c.
+  Resident cost 287 bytes (C stack room 2,492); bank 4 8,130 of 8,188
+  (nearly full again), bank 5 6,912, bank 14 4809. tests/shapes.lg;
+  host 53/53, emulator 48/48; screenshot checked on the X16 build.
+  `tools/emu_screenshot.sh` now copies LOGOLIB too.
+- *Found on the way (to do):* UCBLogo's AND and OR take instruction
+  lists as inputs and run them only when needed (`(and "false [print
+  "x])` prints nothing); ours says "and doesn't like [...] as input".
+- *8c is complete.* Next: Step 8's turtle-free drawing (LINE, SETPIXEL,
+  PIXEL, FILLAT; "To return to soon" above), then 8d (640x480
+  4-colour), 8e (ROM cartridge), the step audit. Later for shapes: an
+  editor (Atari EDSH), other sprite sizes, turning shapes (user code or
+  a helper).
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
 on Atari Logo (1983; checked in its Reference Manual, archive.org

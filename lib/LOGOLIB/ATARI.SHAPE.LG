@@ -1,0 +1,40 @@
+; ATARI.SHAPE numbers (colour): an Atari Logo shape as rows for PUTSH.
+; Atari Logo's PUTSH and GETSH use 16 numbers (0-255), one per row of 8
+; bits, leftmost bit first. Here each bit becomes two pixels side by
+; side, so the shape fills our 16x16 with the proportions it had on the
+; Atari; a set bit is the colour (0-255, default 1: white), a clear bit
+; transparent (0). Not in UCBLogo, which has no shapes. For example
+;   putsh 1 atari.shape [255 129 129 129 129 129 129 129 ~
+;                        129 129 129 129 129 129 129 255]
+; is the outline box of the Atari manual's GETSH example.
+to atari.shape :atari.numbers [:atari.colour 1]
+if not (and list? :atari.numbers ((count :atari.numbers) = 16)) ~
+  [atari.shape.bad :atari.numbers]
+if not atari.shape.byte? :atari.colour [atari.shape.bad :atari.colour]
+output map [atari.shape.row ?] :atari.numbers
+end
+
+; one number as a row of 16 colours
+to atari.shape.row :atari.byte
+if not atari.shape.byte? :atari.byte [atari.shape.bad :atari.byte]
+output atari.shape.bits :atari.byte 128
+end
+
+; bit (128, 64 ... 1) and the lower ones of byte, two pixels each
+to atari.shape.bits :atari.byte :atari.bit
+if :atari.bit < 1 [output []]
+localmake "atari.c ifelse :atari.byte < :atari.bit [0] [:atari.colour]
+output fput :atari.c fput :atari.c ~
+  atari.shape.bits (remainder :atari.byte :atari.bit) :atari.bit / 2
+end
+
+; a whole number 0-255?
+to atari.shape.byte? :atari.x
+if not number? :atari.x [output "false]
+output (and :atari.x = int :atari.x :atari.x >= 0 :atari.x < 256)
+end
+
+to atari.shape.bad :atari.x
+; (list ...): a list shows with its brackets, as in other messages
+(throw "error (se "atari.shape [doesn't like] (list :atari.x) [as input]))
+end

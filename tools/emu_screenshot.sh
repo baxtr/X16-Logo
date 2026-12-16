@@ -11,6 +11,7 @@ X16EMU="${X16EMU:-x16emu}"
 W=$(mktemp -d)
 trap '[ -n "${KEEP:-}" ] && cp "$W/shot.gif" "$KEEP"; rm -rf "$W"' EXIT
 cp "$DIR/LOGO.PRG" "$DIR/LOGO.BNK" "$W/"
+cp -R "$DIR/LOGOLIB" "$W/"   # the library, for programs that use it
 cp "$PROG" "$W/TEST.LG"
 "$X16EMU" -sound none -fsroot "$W" -prg "$W/LOGO.PRG" -run -echo iso ${EMU_WARP-} -gif "$W/shot.gif,wait" \
     > "$W/log" 2>&1 &

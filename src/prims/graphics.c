@@ -135,6 +135,10 @@ obj p_setpencolor(void)
 obj p_pencolor(void) { return num_from_i32(turtle_color()); }
 
 obj p_showturtle(void) { turtle_show(true); return NOVALUE; }
+/* SETSH n / SETSH "turtle / SETSH "triangle; SHAPE (prims/shapes.c
+   reads and writes the input and output, in bank 14) */
+obj p_setsh(void) { turtle_setshape(shape_arg(pargs[0])); return NOVALUE; }
+obj p_shape(void) { return shape_obj(turtle_cur.shape); }
 obj p_hideturtle(void) { turtle_show(false); return NOVALUE; }
 obj p_shownp(void) { return truth_obj(turtle_shown()); }
 

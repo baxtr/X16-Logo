@@ -38,12 +38,18 @@ BANKED_ENTRY void turtles_init_impl(void)
         t->pen = true;
         t->shown = false;
         t->color = 1;
+        t->shape = 0;
     }
     turtle_num = 1;
     told[0] = 1;
     told_n = 1;
     told_list = false;
     ever_told = 1;
+    /* every PUTSH shape blank (transparent) */
+    static const uint8_t blank[16];
+    for (uint8_t s = 1; s <= SPR_SHAPES; ++s)
+        for (uint8_t r = 0; r < 16; ++r)
+            spr_shape_put_row(s, r, blank);
 }
 
 /* TELL: turtles n (told_n of them, 1..TURTLES) take the commands from

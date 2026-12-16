@@ -41,7 +41,13 @@ struct turtle_state {
     fix16 x, y, h;          /* position, heading */
     bool pen, shown;
     uint8_t color;          /* pen colour */
+    uint8_t shape;          /* 0 the turtle, 1..SPR_SHAPES, SHAPE_TRIANGLE */
 };
+#define SHAPE_TRIANGLE (SPR_SHAPES + 1)   /* SETSH "triangle */
+/* SETSH's input as a shape number, and a shape number as SHAPE outputs
+   it (prims/shapes.c, bank 14; from any bank through far.c) */
+uint8_t shape_arg(obj x);
+obj shape_obj(uint8_t s);
 extern struct turtle_state turtle_cur;   /* the current turtle (resident) */
 extern uint8_t turtle_num;               /* its number, 1..TURTLES */
 extern uint8_t told[TURTLES], told_n;    /* TELL's turtles, in order */
@@ -76,6 +82,7 @@ bool  turtle_pendown(void);
 void  turtle_setcolor(uint8_t c);
 uint8_t turtle_color(void);
 void  turtle_show(bool shown);
+void  turtle_setshape(uint8_t s);       /* 0..SPR_SHAPES, SHAPE_TRIANGLE */
 bool  turtle_shown(void);
 void  turtle_setmode(uint8_t mode);     /* TURTLE_WRAP / WINDOW / FENCE */
 bool  turtle_on_screen(void);           /* is the turtle's pixel on the screen? */
