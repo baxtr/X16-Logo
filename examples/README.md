@@ -3,6 +3,19 @@
 Logo programs that show what X16 Logo can do, each checked against
 UCBLogo 6.2.5.
 
+Teaching examples (Step 9: heavily commented, to read top to bottom):
+
+- `noughts.lg` — noughts and crosses against the computer: `NOUGHTS`,
+  or `(NOUGHTS "computer)` to let it start. Click a square or press 1-9.
+  Shows arrays, lists of lists with FILTER and FOREACH, a perfect
+  rule-based strategy (Newell and Simon's rules, instant where minimax
+  takes minutes), tiles for the board, the turtle for the pieces, and
+  event-driven play with `WHEN [click]` and `WHEN [key]`.
+  `check/noughts.lg` plays every possible game against it: it never
+  loses (`tools/check_examples.sh`).
+
+Other examples:
+
 - `tictactoe.lg` — unbeatable tic-tac-toe by minimax, after chapter 11 of
   Graham Hutton, *Programming in Haskell* (2nd ed., CUP 2016); an
   independent Logo version written from the chapter's description, not

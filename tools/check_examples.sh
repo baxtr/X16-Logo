@@ -5,7 +5,8 @@
 #    the same output in X16 Logo and in UCBLogo (if UCBLOGO is set);
 #  - tictactoe-fast.lg must choose the same moves as the plain minimax in
 #    tictactoe.lg in every position 2-3 moves deep ("full": 2-5 moves,
-#    17280 positions, about 5 minutes).
+#    17280 positions, about 5 minutes);
+#  - noughts.lg must never lose, in every possible game.
 set -u
 BIN="$1"
 DEPTHS="[2 3]"
@@ -30,4 +31,13 @@ case "$res" in
     *"different 0"*) echo "ok    fastmove = bestmove: $res" ;;
     *) echo "FAIL  fastmove vs bestmove: $res"; fail=1 ;;
 esac
+# noughts.lg's rule-based strategy: in every possible game the player
+# (all moves tried) never wins, whoever starts
+res=$(cat examples/noughts.lg examples/check/noughts.lg | "$BIN" 2>&1 | grep -v ' defined$')
+if printf '%s\n' "$res" | grep -q '^player.first \[0 ' && printf '%s\n' "$res" | grep -q '^computer.first \[0 '; then
+    echo "ok    noughts never loses: $(printf '%s' "$res" | tr '\n' ' ')"
+else
+    echo "FAIL  noughts: $res"
+    fail=1
+fi
 exit $fail

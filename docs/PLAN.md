@@ -520,8 +520,17 @@ another language (see §11, Forth), and free of GC interactions.
         [ontile a n]`. Option B, a 16-colour tile layer in place of the
         bitmap, later: an advanced option for games without turtles or
         with carefully managed sprites.
-      - [ ] 9f: the demo games (turn-based, text adventure, real-time),
-        then the Step 9 audit.
+      - [ ] 9f: the demo games, then the Step 9 audit. Decisions (Tim,
+        2026-12-16): start with three heavily documented teaching
+        examples (examples/): noughts and crosses (tiles, mouse,
+        minimax), a worm game (tiles, WHEN key/every/ontile), a
+        two-ship gravity duel (SETVELOCITY, dot trails, touching,
+        joysticks). Then a showcase: orbits with real orbital
+        mechanics (burns that raise and lower apoapsis and periapsis,
+        in the spirit of Kerbal Space Program), as a guide to an
+        advanced version of the duel; higher-precision floats if
+        needed. A city builder proposed next (tile graphics; alive,
+        forgiving, no grind).
 
 ## 9. Development environment
 

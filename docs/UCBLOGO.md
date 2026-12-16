@@ -468,7 +468,9 @@ as a list, chosen with Tim):
   turtle a), `[every n]` (frames), `[click]` (a mouse press), `[key]` (a
   key waiting; not at the prompt, where the keys are the typist's).
 - A handler fires as its condition becomes true (once per contact;
-  `every` and `click` each time) and runs as a procedure of no inputs:
+  `every`, `click` and `key` each time; `key` fires once for every key
+waiting, so the handler must READCHAR it) and runs as a procedure of
+no inputs:
   `STOP` ends it, an error is reported "in WHEN [condition]" and stops
   the program, and the handler stays (only explicit removal; Tim: a
   live system). Handlers run one at a time, between instructions,

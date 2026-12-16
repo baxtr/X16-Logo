@@ -1,0 +1,319 @@
+; noughts.lg -- noughts and crosses against the computer
+; ==========================================================
+;
+; A teaching example for X16 Logo. Load it and type NOUGHTS:
+;
+;     load "examples/noughts.lg
+;     noughts               ; you go first, as X
+;     (noughts "computer)   ; the computer goes first
+;
+; Click a square with the mouse, or press 1 to 9 (the squares are
+; numbered like a phone's keys turned to read along: 1 2 3 on top,
+; 4 5 6 in the middle, 7 8 9 at the bottom). The computer never loses:
+; the best you can do is draw. Can you?
+;
+; What this program shows, in the order it appears below:
+;
+;   1. Keeping a game's state in an ARRAY, and naming its parts with
+;      small procedures (MARK, FREE?) so the rest reads like English.
+;   2. Lists of lists: the eight winning LINES, and FILTER, COUNT and
+;      FOREACH to ask questions about them.
+;   3. A playing strategy written as a list of rules, tried in order.
+;   4. TILES (DEFTILE, SETTILE) for the board's grid, and the turtle
+;      for drawing the pieces.
+;   5. EVENTS: WHEN [click] and WHEN [key] run a little program when
+;      the player does something. The game waits with UNTIL ... WAIT,
+;      and the handlers do the playing. This is "event-driven"
+;      programming, how most games and apps work. A handler can run
+;      between any two instructions, which is why they are set last.
+;
+; Read it top to bottom; each section says what it is for. Procedure
+; names with a dot (like FREE.SQUARES) are just names: Logo lets you
+; use dots to join words.
+
+
+; ---- 1. The board -------------------------------------------------
+;
+; The board is an array of 9 squares. Each square holds a word: X, O,
+; or - (a dash) for empty. Square 1 is top left, 3 is top right, 9 is
+; bottom right:
+;
+;      1 | 2 | 3
+;     ---+---+---
+;      4 | 5 | 6
+;     ---+---+---
+;      7 | 8 | 9
+
+to new.board
+; a fresh board: LISTTOARRAY turns a list into an array, which, unlike
+; a list, can be changed in place with SETITEM
+make "board listtoarray [- - - - - - - - -]
+end
+
+to mark :square
+; what is in a square: X, O or -
+output item :square :board
+end
+
+to free? :square
+; is the square empty?
+output equalp mark :square "-
+end
+
+to free.squares
+; every empty square, as a list such as [1 4 9]. FILTER keeps the
+; members of a list for which the template [free? ?] is true; the ?
+; stands for each member in turn.
+output filter [free? ?] [1 2 3 4 5 6 7 8 9]
+end
+
+
+; ---- 2. Lines -----------------------------------------------------
+;
+; There are eight ways to win: three rows, three columns, two
+; diagonals. We keep them as a list of lists of square numbers.
+
+make "lines [[1 2 3] [4 5 6] [7 8 9] [1 4 7] [2 5 8] [3 6 9] [1 5 9] [3 5 7]]
+
+to count.in :line :who
+; how many of a line's squares hold :who (X, O, or - for empty)
+output count filter [equalp mark ? :who] :line
+end
+
+to winner
+; X or O if someone has three in a line, else the empty list.
+; OUTPUT inside FOREACH's template leaves WINNER at once.
+foreach :lines [
+  if (count.in ? "X) = 3 [output "X]
+  if (count.in ? "O) = 3 [output "O]
+]
+output []
+end
+
+to winning.square :who
+; a free square that would give :who three in a line, or [] if none.
+; A line with two of :who's marks and one empty square is a threat.
+foreach :lines [
+  if and (count.in ? :who) = 2 (count.in ? "-) = 1 [
+    output first filter [free? ?] ?
+  ]
+]
+output []
+end
+
+to threats :who
+; how many threats :who has: lines with two of theirs and a gap
+output count filter [and (count.in ? :who) = 2 (count.in ? "-) = 1] :lines
+end
+
+
+; ---- 3. The computer's strategy -------------------------------------
+;
+; How does a computer choose a move? The general method is MINIMAX:
+; try every move, then every reply, and so on to the end of the game,
+; and pick the move whose worst outcome is best. It is perfect, but
+; slow: the first move means looking at about 55,000 boards, minutes
+; on the X16 (see tictactoe.lg and tictactoe-fast.lg in this folder).
+;
+; For noughts and crosses there is a shortcut: a short list of rules,
+; tried in order, which is known to play perfectly (Newell and Simon,
+; 1972). Each rule is a few lines below. The computer:
+;
+;   1. wins, if it can;
+;   2. blocks, if the player could win next move;
+;   3. makes a FORK (two threats at once: only one can be blocked);
+;   4. stops the player making a fork;
+;   5. takes the centre;
+;   6. takes the corner opposite one of the player's;
+;   7. takes a corner;
+;   8. takes a side.
+
+to makes.fork? :square :who
+; would playing :square give :who two threats? Try it on the board,
+; count, and take it back.
+setitem :square :board :who
+localmake "n threats :who
+setitem :square :board "-
+output :n > 1
+end
+
+to fork.squares :who
+; every free square where :who would make a fork
+output filter [makes.fork? ? :who] free.squares
+end
+
+to safe.threat :me :you
+; Rule 4's trick when the player has two possible forks: make a
+; threat of our own, so the player must block it, choosing one whose
+; blocking square isn't one of the player's fork squares.
+localmake "forks fork.squares :you
+foreach free.squares [
+  setitem ? :board :me
+  localmake "reply winning.square :me
+  setitem ? :board "-
+  if and not emptyp :reply not memberp :reply :forks [output ?]
+]
+output []
+end
+
+to choose.move :me :you
+; the computer's move for :me (its mark) against :you (the player's)
+localmake "s winning.square :me                 ; 1. win
+if not emptyp :s [output :s]
+make "s winning.square :you                     ; 2. block
+if not emptyp :s [output :s]
+make "s fork.squares :me                        ; 3. fork
+if not emptyp :s [output first :s]
+make "s fork.squares :you                       ; 4. stop a fork
+if (count :s) = 1 [output first :s]
+if (count :s) > 1 [
+  localmake "t safe.threat :me :you
+  if not emptyp :t [output :t]
+  output first :s
+]
+if free? 5 [output 5]                           ; 5. centre
+foreach [[1 9] [3 7] [7 3] [9 1]] [             ; 6. opposite corner
+  if and equalp mark first ? :you free? last ? [output last ?]
+]
+foreach [1 3 7 9] [if free? ? [output ?]]       ; 7. a corner
+output first free.squares                       ; 8. a side
+end
+
+
+; ---- 4. Drawing ----------------------------------------------------
+;
+; The screen is 320 x 240 dots. Tiles are 8 x 8 pictures placed in a
+; grid of 40 x 25 cells over the drawing. The board's lines are tiles;
+; each square is 7 x 7 cells (56 dots), with a 1-cell line between.
+; The board starts at cell column 8, row 1.
+
+to setup.tiles
+; Tile 1: a horizontal bar. Tile 2: a vertical bar. Tile 3: where they
+; cross. Each tile is 8 rows; X is a lit dot, . an empty one.
+deftile 1 [........ ........ ........ XXXXXXXX XXXXXXXX ........ ........ ........]
+deftile 2 [...XX... ...XX... ...XX... ...XX... ...XX... ...XX... ...XX... ...XX...]
+deftile 3 [...XX... ...XX... ...XX... XXXXXXXX XXXXXXXX ...XX... ...XX... ...XX...]
+end
+
+to draw.grid
+cleartiles
+; the two horizontal lines, at rows 8 and 16, columns 8 to 30
+foreach [8 16] [
+  localmake "row ?
+  repeat 23 [(settile (list 7 + repcount :row) 1 7 0)]
+]
+; the two vertical lines, at columns 15 and 23, rows 1 to 23
+foreach [15 23] [
+  localmake "col ?
+  repeat 23 [
+    localmake "row repcount
+    ; where a vertical line crosses a horizontal one, use tile 3
+    (settile (list :col :row) ifelse memberp :row [8 16] [3] [2] 7 0)
+  ]
+]
+end
+
+to centre :square
+; where a square's middle is, in turtle steps from the screen's
+; centre: its column is 0-2 left to right, its row 0-2 top to bottom
+localmake "col remainder :square - 1 3
+localmake "row int (:square - 1) / 3
+output list -68 + 64 * :col 84 - 64 * :row
+end
+
+to draw.piece :square :who
+; the turtle draws an X (two strokes) or an O (a circle) in a square
+pu setpos centre :square
+ifelse equalp :who "X [
+  setpc 2 pd
+  seth 45 fd 24 bk 48 fd 24
+  seth -45 fd 24 bk 48 fd 24
+] [
+  setpc 6 pu
+  seth 0 fd 22 rt 90 pd           ; to the top of the circle
+  repeat 36 [fd 3.84 rt 10]       ; 36 steps of 3.84: radius 22
+]
+pu seth 0
+end
+
+to say :message
+; a line of text in the strip under the board
+cleartext
+print :message
+end
+
+
+; ---- 5. Playing: events ---------------------------------------------
+;
+; NOUGHTS sets everything up, then waits. (Not PLAY: that name is
+; taken, by the primitive that plays music.) While it waits, two WHEN
+; handlers listen: one for mouse clicks, one for keys. Whichever
+; fires makes the player's move, then the computer answers at once.
+; When the game is over, :DONE becomes TRUE and the waiting stops.
+
+to noughts [:first "you]
+new.board
+make "done "false
+make "you "X
+make "me "O
+cs ht pu
+setup.tiles
+draw.grid
+ignore mousepos                         ; turns the mouse pointer on
+ifelse equalp :first "computer [computer.turn] [
+  say [Your move: click a square, or press 1 to 9.]
+]
+; The handlers come last. A handler can run between ANY two
+; instructions once it is set, even in the middle of SAY: set earlier,
+; a key pressed early would print its reply half-way through ours.
+clearwhens
+when [click] [click.at clickpos]
+when [key] [key.pressed readchar]       ; once for each key waiting
+until [:done] [wait 1]                  ; handlers do the work meanwhile
+clearwhens
+end
+
+to click.at :pos
+; which square was clicked? Turn the turtle position into a column
+; and row of the board (each square is 64 steps apart), if inside it.
+localmake "col int ((first :pos) + 96) / 64
+localmake "row int (116 - last :pos) / 64
+if and (and :col >= 0 :col < 3) (and :row >= 0 :row < 3) [
+  player.move 1 + :col + 3 * :row
+]
+end
+
+to key.pressed :key
+; keys 1 to 9 choose a square; anything else is ignored
+if memberp :key [1 2 3 4 5 6 7 8 9] [player.move :key]
+end
+
+to player.move :square
+; the player's move, if the game is on and the square is free
+if :done [stop]
+if not free? :square [say [That square is taken: try another.] stop]
+setitem :square :board :you
+draw.piece :square :you
+if game.over? [stop]
+computer.turn
+end
+
+to computer.turn
+localmake "square choose.move :me :you
+setitem :square :board :me
+draw.piece :square :me
+if game.over? [stop]
+say [Your move.]
+end
+
+to game.over?
+; has someone won, or is the board full? Say so, and end the game.
+localmake "w winner
+if equalp :w :you [say [You win! (That shouldn't happen...)] make "done "true]
+if equalp :w :me [say [I win. Type NOUGHTS for another game.] make "done "true]
+if and emptyp :w emptyp free.squares [
+  say [A draw. Type NOUGHTS for another game.]
+  make "done "true
+]
+output :done
+end

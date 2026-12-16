@@ -11,7 +11,8 @@
  *                   limit)
  *   [every n]       every n frames (60 = a second)
  *   [click]         a mouse button was pressed
- *   [key]           a key is waiting (not at the prompt: there the keys
+ *   [key]           a key is waiting (each time: the handler reads one
+ *                   with READCHAR; not at the prompt, where the keys
  *                   are yours, so a key handler can't lock you out)
  *   [over a c]      the pixel under turtle a's centre is colour c
  *   [ontile a n]    turtle a's centre is in a cell holding tile n
@@ -19,8 +20,8 @@
  * The first five are checked by the 60 Hz interrupt (x16/motion.s
  * events; services/motion_res.c on the host), so nothing is missed
  * while Logo is busy; KEY, OVER and ONTILE by the Logo side, once a frame
- * (when_poll). A handler fires as its condition becomes true (EVERY and
- * CLICK each time); it runs once per firing.
+ * (when_poll). A handler fires as its condition becomes true (EVERY,
+ * CLICK and KEY each time); it runs once per firing.
  *
  * Running (eval.c): between instructions, in each frame of WAIT, and
  * at the prompt (repl.c), the lowest-numbered fired handler runs as a
@@ -254,7 +255,11 @@ BANKED_ENTRY bool when_poll_impl(bool at_prompt)
                 else   /* ONTILE: the 8x8 cell its centre is in (shown or not) */
                     now = tile_at(s.x >> 3, s.y >> 3) == e.b;
             }
-            if (now && !e.st)
+            /* KEY fires every time a key is waiting, not just as one
+               arrives: keys typed ahead wait in the keyboard queue and
+               the handler reads one each time (it must, or it runs
+               again at once) */
+            if (now && (!e.st || e.kind == EVK_KEY))
                 mt_set(EV_FIRE, h, e.fire = 1);
             mt_set(EV_ST, h, now);
         }

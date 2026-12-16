@@ -1,0 +1,27 @@
+; Check noughts.lg's strategy: the player tries every possible game
+; against it, and must never win. EXPLORE outputs [player-wins draws
+; computer-wins] over all games from the board as it is.
+to explore :turn
+localmake "w winner
+if equalp :w "X [output [1 0 0]]
+if equalp :w "O [output [0 0 1]]
+if emptyp free.squares [output [0 1 0]]
+if equalp :turn "me [
+  localmake "s choose.move "O "X
+  setitem :s :board "O
+  localmake "r explore "you
+  setitem :s :board "-
+  output :r
+]
+localmake "total [0 0 0]
+foreach free.squares [
+  setitem ? :board "X
+  make "total (map [?1 + ?2] :total explore "me)
+  setitem ? :board "-
+]
+output :total
+end
+new.board
+print (list "player.first explore "you)
+new.board
+print (list "computer.first explore "me)
