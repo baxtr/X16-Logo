@@ -1,0 +1,95 @@
+; redefining procedures after their callers are parsed, and PREPARSE
+; (Step 9: a redefinition with the same inputs keeps other procedures'
+; parsed trees, so they must reach the new body; anything that changes
+; how calls parse must still make callers parse again)
+to double :a
+output :a * 2
+end
+to caller :x
+output double :x
+end
+preparse [double caller]
+print caller 5
+; same inputs, new body: the parsed caller runs the new one
+to double :a
+output :a * 3
+end
+print caller 5
+; a different number of inputs: the caller parses again
+to double :a :b
+output :a + :b
+end
+print caller 5
+to double :a
+output :a * 4
+end
+print caller 5
+; optional inputs: same shape, new default expression
+to opt :a [:b 10]
+output :a + :b
+end
+to optcaller
+output (list opt 1 (opt 1 2))
+end
+print optcaller
+to opt :a [:b 100]
+output :a + :b
+end
+print optcaller
+; optional to required (the same number of names): callers parse again
+to opt :a :b
+output :a * :b
+end
+print optcaller
+; a procedure redefining itself while it runs finishes its old body
+to self
+define "self [[] [output "new]]
+output "old
+end
+print self
+print self
+; COPYDEF makes a copy: redefining the original doesn't change it
+to orig
+output "first
+end
+to usecopy
+output copy
+end
+copydef "copy "orig
+print usecopy
+to orig
+output "second
+end
+print usecopy
+print orig
+; ERASE: a parsed caller must not still reach the erased body
+to gone
+output "here
+end
+to usegone
+output gone
+end
+print usegone
+erase "gone
+print usegone
+print "next
+; a new procedure doesn't disturb parsed callers of others
+to newone
+output "new
+end
+print caller 2
+print newone
+; PREPARSE: a word, a list, everything, and errors
+preparse "caller
+preparse procedures
+preparse "print
+preparse "nosuchproc
+preparse [caller nosuchproc]
+preparse 3
+preparse [[a]]
+to broken
+print sum 1
+end
+preparse "broken
+preparse [caller broken]
+print "alive

@@ -42,7 +42,7 @@ __attribute__((noinline)) int8_t reader_parse(const char *s, uint16_t len, bool 
 }
 __attribute__((noinline)) void proc_define(obj name, obj formals, obj lines)
 {
-    FARV(BANK_FRONT, proc_define_impl(name, formals, lines));
+    FARV(BANK_DEFINE, proc_define_impl(name, formals, lines));
 }
 
 void turtle_start_impl(void);
@@ -176,7 +176,7 @@ __attribute__((noinline)) bool turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen
 }
 
 void logo_setup_impl(void);
-__attribute__((noinline)) void logo_setup(void) { FARV(BANK_CONTROL, logo_setup_impl()); }
+__attribute__((noinline)) void logo_setup(void) { FARV(BANK_SETUP, logo_setup_impl()); }
 
 /* error messages: the rare parts, in bank 9 (unwind.c) */
 obj  err_where_impl(obj where);

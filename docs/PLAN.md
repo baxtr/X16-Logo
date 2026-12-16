@@ -427,6 +427,21 @@ another language (see §11, Forth), and free of GC interactions.
         first to see whether re-parsing after collections really costs
         games anything before changing it; a bug here would be subtle.
 
+      9a measurements (x16emu instruction counts, a 10-line game step,
+      tmp/step9): first call 259,600, later calls 42,400 (parsing ≈
+      22,000 a line); one collection at 512 KB 2,795,600 (≈ 1.2 s, 81%
+      in gc_collect itself). A collection makes ~3 inner lists parse
+      again (~60,000, ≈ 2% of the collection), so **the inner-list cache
+      stays as it is**. The collection pause is the real problem for
+      games: Tim chose (2026-12-16) to speed up the collector itself
+      (option 1), keeping each page of the sweep self-contained so an
+      incremental sweep stays possible later.
+
+      - [x] 9a: `PREPARSE`; redefinitions keep other procedures' parsed
+        trees (core/procdef.c, bank 9; tests/redefine.lg).
+      - [ ] 9b: faster collector; interpreter speed-ups (procedure
+        calls, variable lookup).
+
 ## 9. Development environment
 
 - llvm-mos-sdk (macOS arm64 release) installed outside the repo; path set via

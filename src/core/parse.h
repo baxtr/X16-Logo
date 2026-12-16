@@ -5,7 +5,10 @@
 #include "core/heap.h"
 #include "core/obj.h"
 
-extern uint16_t defgen;   /* bumped whenever a procedure is (re)defined */
+/* bumped when a definition may change how calls parse (a different
+   number of inputs, a primitive replaced, ERASE, COPYDEF, a new ? or #
+   procedure; core/procdef.c): every parsed tree is then rebuilt */
+extern uint16_t defgen;
 /* the procedure, and the line, whose body proc_cache is turning into
    trees (NIL otherwise): an error there is reported "in" it, with that
    line (error.c err_throw_at) */
@@ -41,6 +44,18 @@ obj proc_autoload(obj word);
 /* PF_VAR procedures: arrange pargs for a call; outputs the default-value
    trees to run first, or NIL (prims/template.c, through far.c) */
 obj vararg_setup(obj proc);
+
+/* template slot words: ?, ?1 ?2 ..., ?REST, ?IN, ?OUT (any word that
+   starts with ?) and #. The parser reads them as variables when no
+   procedure has the name. Inline: used in banks 1 and 9. */
+static inline bool is_slot_word(obj w)
+{
+    obj s = node_a(w);
+    char c = (char)node_byte(s, 2);
+    if (c == '?')
+        return true;
+    return c == '#' && node_extra(s) == 1 && node_c(s) == NIL;
+}
 
 /* arity of a procref (primitive fixnum or T_PROC; resident, table.c) */
 void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max);

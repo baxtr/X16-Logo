@@ -406,3 +406,24 @@ FILES): files or folders, sorted by name, with an optional pattern in
 parentheses because the input is optional, as for `(ARCTAN x y)`.
 
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.
+
+### PREPARSE and redefinition (Step 9, 2026-12-16)
+
+`PREPARSE name` or `PREPARSE [names]` (an extra; UCBLogo has nothing
+like it) parses procedures now instead of on their first call, so a
+game can pay for parsing before play starts: `preparse procedures` at
+the end of a game's file parses all of it. Measured in x16emu, parsing
+costs about 22,000 instructions a line: a 10-line procedure's first
+call took 259,600 instructions, later ones 42,400. Errors are PO's for
+a primitive or an unknown name, and an error in a body is reported at
+once ("not enough inputs to sum in broken").
+
+Parsed procedures now stay parsed when another procedure is defined:
+a new procedure, or a new body taking its inputs the same way (same
+number, optional and rest inputs, default count), leaves every other
+procedure's parsed form alone. Anything that could change how calls
+parse still makes them all parse again on their next call: a different
+number of inputs, replacing a primitive, ERASE, COPYDEF, or a new
+procedure named with `?` or `#` (template slots). Our TO also redefines
+an existing procedure, as before; UCBLogo's TO refuses ("f is already
+defined").

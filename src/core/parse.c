@@ -4,8 +4,9 @@
  *   [print 3 + 4 * :x]  ->  (TCALL print (TCALL sum 3 (TCALL product 4 (TVAR x))))
  *
  * Logo can only be parsed knowing each procedure's number of inputs, so
- * trees are built just before a line first runs and cached in procedures
- * until any procedure is redefined (defgen changes).
+ * trees are built just before a line first runs (or by PREPARSE) and
+ * cached in procedures until a definition changes how calls parse
+ * (defgen changes; see core/procdef.c for which ones do).
  *
  * Precedence, lowest first:  = < > <= >= <>   then  + -   then  * /
  * then unary minus. Arguments to a prefix call are full infix expressions.
@@ -65,17 +66,6 @@ static obj mkcall(obj procref, obj args, uint8_t n)
                      n > 1 ? car(cdr(args)) : NIL);
     node_set_extra(t, n);
     return t;
-}
-
-/* template slot words: ?, ?1 ?2 ..., ?REST, ?IN, ?OUT (any word that
-   starts with ?) and # */
-static bool is_slot_word(obj w)
-{
-    obj s = node_a(w);
-    char c = (char)node_byte(s, 2);
-    if (c == '?')
-        return true;
-    return c == '#' && node_extra(s) == 1 && node_c(s) == NIL;
 }
 
 /* ---- expression parser ---------------------------------------------
@@ -323,94 +313,9 @@ BANKED_ENTRY obj treeify_list_impl(obj list)
 
 /* ---- procedures ------------------------------------------------------ */
 
-static NORETURN void bad_formal(obj x)
-{
-    err_begin();
-    err_str(BSTR("to doesn't like "));
-    err_obj(x);
-    err_str(BSTR(" as input"));
-    err_throw();
-}
-
-/* the name in :name, or NIL */
-static obj colon_name(obj x)
-{
-    return is_word(x) && (node_extra(x) & WF_COLON) ? node_c(x) : NIL;
-}
-
-/*
- * Inputs, as UCBLogo: required :a, then optional [:b default-expression],
- * then one rest [:c], then a default number of inputs. Plain procedures
- * (required inputs only) store formals as the list of names. Others get
- * PF_VAR and formals = (vinfo . items):
- *   items  name (required), (name . expression tokens) (optional),
- *          (name) (rest)
- *   vinfo  (min + 32*default  max . dcache); max REST if there is a rest
- *          input; dcache = (gen . trees of MAKE "name expression for each
- *          optional input), built by vararg_setup_impl
- */
-BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
-{
-    PROTECT(name);
-    PROTECT(formals);
-    PROTECT(lines);
-    obj b = word_bind(name);
-    if (b == NIL || !is_word(name))
-        err_bad_input(name);
-    check_redefine(name, b);   /* most primitives can't be replaced */
-    PROTECT(b);
-
-    lbuild items;
-    lb_init(&items);
-    PROTECT(items.head);
-    uint8_t nreq = 0, nopt = 0, rest = 0, dflt = 255;
-    for (obj f = formals; f != NIL; f = cdr(f)) {
-        obj x = car(f), w;
-        if (dflt != 255)
-            bad_formal(x);   /* nothing after the default number */
-        if ((w = colon_name(x)) != NIL) {
-            if (nopt || rest)
-                bad_formal(x);   /* required inputs come first */
-            ++nreq;
-            lb_add(&items, w);
-        } else if (is_cons(x) && (w = colon_name(car(x))) != NIL) {
-            if (rest)
-                bad_formal(x);   /* the rest input comes last */
-            if (cdr(x) == NIL)
-                rest = 1;
-            else
-                ++nopt;
-            lb_add(&items, cons(w, cdr(x)));
-        } else {
-            num n;
-            int32_t v;
-            if (!num_of(x, &n) || !num_to_int(&n, &v) || v < nreq ||
-                (!rest && v > nreq + nopt) || v >= ARGS_MAX)
-                bad_formal(x);
-            dflt = (uint8_t)v;
-        }
-    }
-    uint8_t names = (uint8_t)(nreq + nopt + rest);
-    if (names > PF_NARGS)
-        bad_formal(name);
-    obj stored = items.head;
-    uint8_t flags = 0;
-    if (nopt || rest || dflt != 255) {
-        if (dflt == 255)
-            dflt = nreq;
-        obj vinfo = cons(mkfix((int16_t)(nreq | dflt << 5)),
-                         cons(mkfix(rest ? REST : (int16_t)(nreq + nopt)), NIL));
-        stored = cons(vinfo, items.head);
-        flags = PF_VAR;
-    }
-    PROTECT(stored);   /* a fresh cons when PF_VAR; cons below allocates */
-    obj p = node_new(T_PROC, name, cons(stored, cons(lines, NIL)), NIL);
-    node_set_extra(p, (uint8_t)(flags | names));
-    node_set_b(b, p);
-    defgen = (uint16_t)((defgen + 1) & 0x3FFF);
-    UNPROTECT(6);
-}
-
+/* A procedure's parsed form: (gen . (binds . trees)) in its field c,
+   built here on its first call (or by PREPARSE) and rebuilt when defgen
+   has moved on. Defining procedures is in core/procdef.c (bank 9). */
 BANKED_ENTRY obj proc_cache_impl(obj p)
 {
     obj c = node_c(p);

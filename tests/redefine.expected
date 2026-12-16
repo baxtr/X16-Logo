@@ -1,0 +1,48 @@
+double defined
+caller defined
+10
+double defined
+15
+double defined
+not enough inputs to double  in caller
+[output double :x]
+double defined
+20
+opt defined
+optcaller defined
+11 3
+opt defined
+101 3
+opt defined
+2
+self defined
+old
+new
+orig defined
+usecopy defined
+first
+orig defined
+first
+second
+gone defined
+usegone defined
+here
+I don't know how to gone  in usegone
+[output gone]
+next
+newone defined
+8
+new
+I don't know how to gone  in usegone
+[output gone]
+print is a primitive
+I don't know how to nosuchproc
+I don't know how to nosuchproc
+I don't know how to 3
+preparse doesn't like [a] as input
+broken defined
+not enough inputs to sum  in broken
+[print sum 1]
+not enough inputs to sum  in broken
+[print sum 1]
+alive

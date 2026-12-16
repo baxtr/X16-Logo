@@ -12,11 +12,11 @@
 #include "hal/hal.h"
 
 /* The test build's end-of-run reports run once, after the program, and
-   call only resident code: on the X16 they sit in code bank 9 (called
+   call only resident code: on the X16 they sit in code bank 1 (called
    through FARV) to keep the test build's low RAM close to the real
    one's. */
 #if defined(HAL_X16) && defined(LOGO_TEST_FILE)
-#define REPORT_CODE __attribute__((section(".bank9.text"), noinline))
+#define REPORT_CODE __attribute__((section(".bank1.text"), noinline))
 #else
 #define REPORT_CODE
 #endif
@@ -108,8 +108,8 @@ static REPORT_CODE void cstack_report(void)
    allows it by name, so it must stay out of line) */
 static __attribute__((noinline)) void test_reports(void)
 {
-    FARV(BANK_CONTROL, cstack_report());
-    FARV(BANK_CONTROL, print_screen_sum());
+    FARV(BANK_FRONT, cstack_report());
+    FARV(BANK_FRONT, print_screen_sum());
 }
 #endif
 

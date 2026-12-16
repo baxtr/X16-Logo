@@ -260,6 +260,7 @@ obj p_names(void);
 obj p_plists(void);
 obj p_contents(void);
 obj p_procedurep(void);
+obj p_preparse(void);
 obj p_primitivep(void);
 obj p_definedp(void);
 obj p_text(void);

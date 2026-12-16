@@ -44,10 +44,12 @@
 #define BANK_REPL 7     /* REPL, LOAD (later: editor, streams) */
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding; numbers to/from text */
+#define BANK_DEFINE 9   /* defining procedures (core/procdef.c) */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
 #define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL */
+#define BANK_SETUP 13   /* start-up after the banks load (core/setup.c) */
 #define BANK_NAMES 14   /* the primitives' names (prims/names.c); and: */
 #define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state */
 #define BANK_HIRES 15   /* the 640x480 mode (hal/hires.c, x16/screen.c); */

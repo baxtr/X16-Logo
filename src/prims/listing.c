@@ -308,6 +308,24 @@ obj p_definedp(void)
     return truth_obj(is_tag(word_proc(w), T_PROC));
 }
 
+/* ---- PREPARSE --------------------------------------------------------- */
+
+/* PREPARSE name, or a list of names: parse those procedures now (Step 9).
+   A procedure is otherwise parsed on its first call (parse.c
+   proc_cache), which in a game is a pause mid-play; a parsed procedure
+   stays parsed unless a definition changes how calls parse (procdef.c).
+   Errors as PO's for a primitive or an unknown name; an error in a body
+   is reported now. pargs[0] keeps the list from the collector. */
+obj p_preparse(void)
+{
+    obj x = pargs[0];
+    if (!is_list(x))
+        proc_cache(user_proc(x));
+    for (; is_cons(x); x = cdr(x))
+        proc_cache(user_proc(car(x)));
+    return NOVALUE;
+}
+
 /* ---- TEXT, DEFINE, COPYDEF ------------------------------------------- */
 
 /* The inputs as TEXT shows them, [a [b 5] [c] 2]: names without colons,

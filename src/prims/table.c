@@ -69,7 +69,7 @@ const char *prim_name(uint16_t i)
 
 /* default, minimum and maximum inputs of a primitive or procedure (for
    PF_VAR procedures from vinfo, see proc_define_impl in parse.c) */
-void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
+__attribute__((noinline)) void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
 {
     if (IS_FIX(p)) {
         const struct prim *pr = &prims[fixval(p)];
