@@ -16,9 +16,9 @@
 ;   mouse_task  mouseirq.s  position, buttons and the last click, when
 ;                           ms_on is set (the first mouse primitive)
 ; and one resident task, called by vs_irq after those:
-;   motion_task motion.s    turtles moving by themselves (SETSPEED ...),
-;                           once mt_on is set; resident because its table
-;                           is in RAM bank 5 (see motion.s)
+;   motion_task motion.s    turtles moving by themselves (SETSPEED ...)
+;                           and WHEN's checks; in RAM bank 5 with its
+;                           table (see motion.s)
 ;
 ; How it is installed: vs_install (bank 11) by the first user - the first
 ; BGTONE (sndbank.c snd_bg_add) or mouse primitive (mouse_start_x16) - and
@@ -50,6 +50,7 @@ VERA_ISR    = $9F27
 RAM_BANK    = $00
 CINV        = $0314             ; KERNAL IRQ vector
 BANK_VSYNC  = 11                ; must match src/core/bank.h
+MOTION_BANK = 5                 ; services/motion.h
 
 ; golden RAM (src/core/memmap.h)
         .globl vs_on
@@ -88,7 +89,9 @@ vs_irq:
         lda #BANK_VSYNC
         sta RAM_BANK
         jsr vs_tick
-        jsr motion_task         ; resident; maps bank 5 itself
+        lda #MOTION_BANK        ; the motion task and its table: bank 5
+        sta RAM_BANK
+        jsr motion_task
         pla
         sta RAM_BANK
         jmp (old_vec)

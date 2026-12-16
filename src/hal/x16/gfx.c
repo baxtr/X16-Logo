@@ -6,6 +6,7 @@
  * display set-up for both is x16/screen.c.
  */
 #include "hal/hal.h"
+#include "services/motion.h"
 #include "hal/hires.h"
 #include "vera.h"
 
@@ -288,6 +289,9 @@ void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
     VERA.data0 = (uint8_t)(sy >> 8);
     VERA.data0 = visible ? (2 << 2) : 0;   /* z-depth 2: between the layers */
     VERA.data0 = (1 << 6) | (1 << 4);      /* 16x16, palette offset 0 */
+#if !defined(LOGO_SELFTEST)   /* (the hardware self-test has no Logo) */
+    spr_note(n, x, y, visible);            /* for WHEN [touching ...] */
+#endif
 }
 
 void spr_move(uint8_t n, int16_t x, int16_t y)

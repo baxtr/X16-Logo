@@ -15,7 +15,7 @@ MOUSE_GET = $FF6B               ; KERNAL: X = zero-page address for x, y
 R0        = $02                 ; KERNAL r0-r1, where MOUSE_GET puts them
 
 ; golden RAM (src/core/memmap.h; read by C through sound.h)
-        .globl ms_on, ms_x, ms_y, ms_b, ms_click, ms_cx, ms_cy
+        .globl ms_on, ms_x, ms_y, ms_b, ms_click, ms_cx, ms_cy, ms_clicks
 ms_on     = $0470               ; 1: sample the mouse each VSYNC
 ms_x      = $0471               ; [2] position in pixels
 ms_y      = $0473               ; [2]
@@ -24,6 +24,7 @@ ms_prev   = $0476               ; buttons held at the last VSYNC
 ms_click  = $0477               ; last press: 1 left, 2 right, 3 middle
 ms_cx     = $0478               ; [2] where it was
 ms_cy     = $047A               ; [2]
+ms_clicks = $0490               ; presses so far, for WHEN [click]
 
         .section .bank11.text.mouseirq,"ax",@progbits
 
@@ -80,6 +81,7 @@ mouse_task:
         inx
         bra 3b
 4:      stx ms_click
+        inc ms_clicks           ; one more press (WHEN [click], motion.h)
         lda ms_x                ; and where
         sta ms_cx
         lda ms_x+1

@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "core/repl.h"
+#include "services/motion.h"
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/eval.h"
@@ -124,7 +125,21 @@ static bool read_instruction(const char *prompt, obj *out)
             con_puts(more ? "~ " : prompt);
             con_output = w;
         }
+        /* WHEN handlers may interrupt the typing only at the top level:
+           with nothing running (an empty stack), not in READLIST */
+        con_wake = sp == 0;
         int n = get_line();
+        con_wake = 0;
+        if (n == CON_EVENT) {
+            /* a WHEN handler fired while a line was being typed: run it
+               (a live system: they run at the prompt too), then prompt
+               again; the line editor brings the text back. One at a
+               time: keys typed get a look between them. */
+            obj h = when_take();
+            if (h != NIL)
+                eval_call(h);
+            continue;
+        }
         if (n >= 0 && more) {
             /* "end" alone on a line while a ( [ or { is still open: the
                open one was a mistake (in a TO body or not, as UCBLogo) */

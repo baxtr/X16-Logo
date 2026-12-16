@@ -14,7 +14,7 @@ Layout (src/hal/x16/cart/boot.s has the boot code and the header):
   bank 32      BOOT.BIN: "CX16", the boot code, the header, the vectors
   bank 33 on   a stream of 256-byte pages, in order:
                LOGO.PRG without its 2-byte load address ($0801)
-               LOGO.BNK (RAM banks 1-16, 8 KB each)
+               LOGO.BNK (RAM banks 1-17, 8 KB each)
                the library: a directory, then the files' bytes
 
 The stream goes on from $FFFF to $C000 in the next bank. Each piece

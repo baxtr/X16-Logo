@@ -27,8 +27,11 @@ SECTIONS {
         .bank2 { *(.bank2.text .bank2.text.* .bank2.rodata .bank2.rodata.*) }
         .bank3 { *(.bank3.text .bank3.text.* .bank3.rodata .bank3.rodata.*) }
         .bank4 { *(.bank4.text .bank4.text.* .bank4.rodata .bank4.rodata.*) }
-        /* bank 5 holds data (turtle sprites), not code; an empty .bank5
-           here breaks the overlay's load addresses for .bank6 */
+        /* bank 5: the turtle sprite images (copied to VRAM at start-up,
+           then the RAM below $A820 is the motion table: services/
+           motion.h), then the motion task's code (x16/motion.s, Step 9d:
+           out of low RAM) */
+        .bank5 { KEEP(*(.bank5.images)) *(.bank5.text .bank5.text.* .bank5.rodata .bank5.rodata.*) }
         .bank6 { *(.bank6.text .bank6.text.* .bank6.rodata .bank6.rodata.*) }
         .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.*) }
         .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.*) }
@@ -44,6 +47,8 @@ SECTIONS {
         .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.* .bank15.data .bank15.data.*) }
         /* bank 16 (Step 9): turtle motion and lines */
         .bank16 { *(.bank16.text .bank16.text.* .bank16.rodata .bank16.rodata.* .bank16.data .bank16.data.*) }
+        /* bank 17 (Step 9): WHEN handlers */
+        .bank17 { *(.bank17.text .bank17.text.* .bank17.rodata .bank17.rodata.* .bank17.data .bank17.data.*) }
     } >bankwin
 }
 
@@ -51,6 +56,7 @@ ASSERT(SIZEOF(.bank1) <= 0x1ffc, "code bank 1 is full")
 ASSERT(SIZEOF(.bank2) <= 0x1ffc, "code bank 2 is full")
 ASSERT(SIZEOF(.bank3) <= 0x1ffc, "code bank 3 is full")
 ASSERT(SIZEOF(.bank4) <= 0x1ffc, "code bank 4 is full")
+ASSERT(SIZEOF(.bank5) <= 0x1ffc, "bank 5 (images and motion code) is full")
 ASSERT(SIZEOF(.bank6) <= 0x1ffc, "code bank 6 is full")
 ASSERT(SIZEOF(.bank7) <= 0x1ffc, "code bank 7 is full")
 ASSERT(SIZEOF(.bank8) <= 0x1ffc, "code bank 8 is full")
@@ -62,6 +68,7 @@ ASSERT(SIZEOF(.bank13) <= 0x1ffc, "code bank 13 is full")
 ASSERT(SIZEOF(.bank14) <= 0x1ffc, "code bank 14 is full")
 ASSERT(SIZEOF(.bank15) <= 0x1ffc, "code bank 15 is full")
 ASSERT(SIZEOF(.bank16) <= 0x1ffc, "code bank 16 is full")
+ASSERT(SIZEOF(.bank17) <= 0x1ffc, "code bank 17 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;

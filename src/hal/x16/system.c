@@ -26,6 +26,8 @@ void hal_init(void)
     mt_on = 0;   /* ... and no turtle moves yet (motion.s) */
     mt_any = 0;
     mt_inwait = 0;
+    ev_on = ev_logo = ev_any = 0;   /* ... and no WHEN handlers (when.c) */
+    ms_clicks = 0;
 #if defined(LOGO_TEST_FILE) && !defined(LOGO_MOTION_LIVE)
     mt_waitonly = 1;   /* tests: turtles move only during WAIT (a
                           LOGO_MOTION_LIVE test build moves them always,
@@ -71,6 +73,9 @@ void x16_frame(void)
         motion_drain();
 #endif
 }
+
+/* the KERNAL's jiffy clock (60ths; back to 0 after 24 hours) */
+uint32_t hal_ticks(void) { return cx16_k_rdtim() & 0xFFFFFFUL; }
 
 void hal_wait_ticks(uint16_t ticks)
 {

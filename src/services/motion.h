@@ -52,6 +52,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/obj.h"
 #include "services/turtle.h"
 
 #define MOTION_BANK 5          /* BANK_SPRITES (core/bank.h), after start-up */
@@ -96,16 +97,51 @@ enum { RB_N = MT_FIELDS, RB_XL, RB_XH, RB_YL, RB_YH };   /* fields after the tur
 enum { G_HEAD, G_TAIL, G_WL, G_WH, G_HL, G_HH, G_HWL, G_HWH, G_HHL, G_HHH, G_MODE, G_SIZE };
 #define MT_SIZE (MT_G + G_SIZE)    /* 1,419 bytes */
 
+/* Step 9d, WHEN (services/when.c): two more regions of bank 5, read
+   with the same 32-byte stride (field f at f * 32).
+   Where each turtle's sprite is, moving or not, for TOUCHING: written
+   by spr_note (every spr_set, once mt_ready) and by the motion task. */
+enum { SP_XL = 48, SP_XH, SP_YL, SP_YH, SP_VIS };   /* centre pixel; 1 shown */
+/* The handlers, h = 0..WHEN_MAX-1 (only the first 16 of each 32): */
+enum {
+    EV_KIND = 56,              /* EVK_* (0: free) (C) */
+    EV_A, EV_B,                /* turtle indexes, or OVER's colour in B (C) */
+    EV_NL, EV_NH,              /* EVERY's n frames (C) */
+    EV_CL, EV_CH,              /* EVERY's count; CLICK's last press count */
+    EV_ST,                     /* the condition was true last time */
+    EV_FIRE,                   /* 1: run it (set by the checker, cleared by C) */
+};
+#define WHEN_MAX 16
+enum {
+    EVK_NONE, EVK_TOUCH2, EVK_TOUCH1, EVK_EDGE, EVK_EVERY, EVK_CLICK,   /* the interrupt checks */
+    EVK_KEY, EVK_OVER,                                                 /* Logo checks, per frame */
+};
+extern volatile uint8_t ev_on, ev_logo, ev_any, ms_clicks;   /* golden RAM on the X16 */
+extern bool mt_ready;          /* bank 5 is the table's (images in VRAM) */
+extern obj when_proc[WHEN_MAX];   /* the handlers' procedures (when.c; GC roots) */
+/* bank 17 (when.c), through far.c: ev_any is set: do the Logo side's
+   checks (not KEY at the prompt) and say whether a handler fired; and
+   take the next fired handler's procedure (NIL if none) */
+bool when_poll(bool at_prompt);
+obj when_take(void);
+/* a sprite placed (hal spr_set): its pixel for TOUCHING (resident) */
+void spr_note(uint8_t n, int16_t x, int16_t y, bool visible);
+
 /* resident (services/motion_res.c): */
 extern uint32_t motion_mask;   /* bit i: turtle i + 1 may be moving */
 extern volatile uint8_t mt_on, mt_any, mt_waitonly, mt_inwait;   /* golden RAM on the X16 */
+/* golden RAM map (X16): mt_on $047D, mt_any $047E, mt_waitonly $047F,
+   mt_inwait $0480, the task's temporaries $0481-$048C, ev_on $048D,
+   ev_logo $048E, ev_any $048F, ms_clicks $0490 */
 /* copy fields first..first+n-1 of turtle i (or, with i = 0xFF, the n
    bytes from table offset first, for the ring and globals) to buf
    (MT_READ), from buf (MT_WRITE), or to buf and then zero them
    (MT_TAKE), with interrupts off */
 /* TAKE zeroes all but the first 8 bytes (from MT_X0: the position
-   stays); ZERO writes zeros (buf unused). buf must be in resident RAM
-   (a C local is): bank 5 is mapped while it is read. */
+   stays); ZERO writes zeros (buf unused). buf MUST be in resident RAM (a
+   C local, a resident variable): bank 5 is mapped while it is read or
+   written, so a constant in a code bank reads as whatever bank 5 holds
+   there (a bug in Step 9c, found in 9d: garbage turtles moving). */
 enum { MT_READ, MT_WRITE, MT_TAKE, MT_ZERO };
 void mt_xfer(uint8_t i, uint16_t first, uint8_t n, uint8_t *buf, uint8_t how);
 uint8_t mt_get(uint8_t field, uint8_t i);

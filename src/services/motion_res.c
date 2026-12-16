@@ -12,6 +12,7 @@
 #include "hal/hal.h"
 
 uint32_t motion_mask;
+bool mt_ready;   /* set by turtle_init once the images are in VRAM */
 
 #if defined(HAL_X16)
 /* the I flag as it was, then interrupts off; and back */
@@ -20,8 +21,9 @@ uint32_t motion_mask;
 #else
 #define IRQ_SAVE()    ((void)0)
 #define IRQ_RESTORE() ((void)0)
-/* the X16 keeps these in golden RAM (x16/motion.s) */
+/* the X16 keeps these in golden RAM (x16/motion.s, mouseirq.s) */
 volatile uint8_t mt_on, mt_any, mt_waitonly, mt_inwait;
+volatile uint8_t ev_on, ev_logo, ev_any, ms_clicks;
 #endif
 
 #define MT ((volatile uint8_t *)MEM_WINDOW)
@@ -57,6 +59,20 @@ uint8_t mt_get(uint8_t field, uint8_t i)
 }
 
 void mt_set(uint8_t field, uint8_t i, uint8_t v) { mt_xfer(i, field, 1, &v, MT_WRITE); }
+
+/* Every sprite placement (hal spr_set calls this): where turtle n's
+   sprite is, for WHEN [touching ...]. Not before the images are out of
+   bank 5 (spr_set runs at start-up first). */
+__attribute__((noinline)) void spr_note(uint8_t n, int16_t x, int16_t y, bool visible)
+{
+    if (!mt_ready || n < 1 || n > MT_N)
+        return;
+    struct {
+        int16_t x, y;
+        uint8_t vis;
+    } __attribute__((packed)) s = {x, y, visible};
+    mt_xfer((uint8_t)(n - 1), SP_XL, 5, (uint8_t *)&s, MT_WRITE);
+}
 
 void mt_flags(uint8_t i, uint8_t clr, uint8_t set)
 {
@@ -142,8 +158,11 @@ static void move_one(uint8_t i)
     }
     put32(MT_X0, i, x);
     put32(MT_Y0, i, y);
-    if (F(MT_FLAGS, i) & MF_SHOWN)
+    if (F(MT_FLAGS, i) & MF_SHOWN) {
         spr_move((uint8_t)(i + 1), p, q);
+        put16(SP_XL, i, p);   /* for TOUCHING */
+        put16(SP_YL, i, q);
+    }
     if (!(F(MT_FLAGS, i) & MF_PEN))
         return;
     if (!(F(MT_FLAGS, i) & MF_DOTS)) {
@@ -166,15 +185,75 @@ static void move_one(uint8_t i)
     mt_any = 1;
 }
 
+/* do turtles a and b (indexes) overlap: both shown, their 16x16
+   sprites' centres less than 16 pixels apart each way */
+static bool touch(uint8_t a, uint8_t b)
+{
+    if (!F(SP_VIS, a) || !F(SP_VIS, b))
+        return false;
+    int16_t dx = (int16_t)(get16(SP_XL, a) - get16(SP_XL, b));
+    int16_t dy = (int16_t)(get16(SP_YL, a) - get16(SP_YL, b));
+    return dx > -16 && dx < 16 && dy > -16 && dy < 16;
+}
+
+/* the handlers the interrupt checks, once a frame (as x16/motion.s
+   events): a condition becoming true fires it (EV_FIRE) */
+static void events(void)
+{
+    if (ev_logo)
+        ev_any = 1;   /* the Logo side looks at KEY and OVER each frame */
+    if (!ev_on)
+        return;
+    for (int8_t h = WHEN_MAX - 1; h >= 0; --h) {
+        uint8_t k = F(EV_KIND, h), a = F(EV_A, h), now;
+        if (k == EVK_EVERY) {
+            uint16_t c = (uint16_t)(get16(EV_CL, h) + 1);
+            if (c < (uint16_t)get16(EV_NL, h)) {
+                put16(EV_CL, h, (int16_t)c);
+                continue;
+            }
+            put16(EV_CL, h, 0);
+            F(EV_FIRE, h) = 1;
+            ev_any = 1;
+            continue;
+        }
+        if (k == EVK_CLICK) {
+            if (ms_clicks != F(EV_CL, h)) {
+                F(EV_CL, h) = ms_clicks;
+                F(EV_FIRE, h) = 1;
+                ev_any = 1;
+            }
+            continue;
+        }
+        if (k == EVK_TOUCH2) {
+            now = touch(a, F(EV_B, h));
+        } else if (k == EVK_TOUCH1) {
+            now = 0;
+            for (uint8_t j = 0; j < MT_N && !now; ++j)
+                now = j != a && touch(a, j);
+        } else if (k == EVK_EDGE) {
+            now = (F(MT_FLAGS, a) & MF_STOPPED) != 0;
+        } else {
+            continue;   /* free, or the Logo side's */
+        }
+        if (now && !F(EV_ST, h)) {
+            F(EV_FIRE, h) = 1;
+            ev_any = 1;
+        }
+        F(EV_ST, h) = now;
+    }
+}
+
 void motion_tick(void)
 {
-    if (!mt_on)
+    if (!mt_on && !ev_on && !ev_logo)
         return;
     uint8_t saved = mem_bank_get();
     mem_bank_set(MOTION_BANK);
     for (int8_t i = MT_N - 1; i >= 0; --i)
         if (F(MT_FLAGS, i) & MF_MOVING)
             move_one((uint8_t)i);
+    events();
     mem_bank_set(saved);
 }
 #endif

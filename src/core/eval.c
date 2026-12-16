@@ -134,8 +134,63 @@ void eval_gc_before(void)
         lc_list[i] = lc_trees[i] = NIL;
 }
 
+/* WAIT's numbers on the stack, as two fixnums of 14 bits (high first) */
+static void wait_split(uint32_t v)
+{
+    spush(mkfix((int16_t)(v >> 14)));
+    spush(mkfix((int16_t)(v & 0x3FFF)));
+}
+
+static uint32_t wait_join(uint16_t i)
+{
+    return (uint32_t)fixval(sget(i)) << 14 | (uint32_t)fixval(sget(i + 1));
+}
+
+/* [start][ticks] (2 fixnums each) at sp-4 .. sp-1: have ticks passed
+   since start, across the clock's wrap (hal.h HAL_TICKS_WRAP)? */
+static bool wait_over(void)
+{
+    uint32_t now = hal_ticks(), s = wait_join(sp - 4);
+    return (now >= s ? now - s : now + HAL_TICKS_WRAP - s) >= wait_join(sp - 2);
+}
+
+/* WHEN handlers (services/when.c): when_sp is where the K_WHEN under
+   the running handler is (NONE: none running). One runs at a time. The
+   mark is checked, not trusted: a THROW out of a handler to an outer
+   CATCH drops the stack below it without passing K_WHEN. */
+static uint16_t when_sp = NONE;
+/* set as a handler returns: the program's next instruction runs before
+   another handler may start, so a handler that keeps firing (slower
+   than its own EVERY, say) slows the program but can't stop it */
+static bool when_skip;
+
+static bool in_when(void)
+{
+    if (when_sp != NONE && sp > when_sp && sget(when_sp) == K_WHEN)
+        return true;
+    when_sp = NONE;
+    return false;
+}
+
+BANKSAFE bool eval_in_when(void) { return in_when(); }
+
+/* between instructions, ev_any set: the WHEN handler to run now, or NIL
+   (none fired, one is running, or one just returned: when_skip) */
+static __attribute__((noinline)) obj when_due(void)
+{
+    if (when_skip) {
+        when_skip = false;
+        return NIL;
+    }
+    if (in_when() || !when_poll(false))
+        return NIL;
+    return when_take();
+}
+
 void eval_gc_mark(void)
 {
+    for (uint8_t i = 0; i < WHEN_MAX; ++i)
+        gc_mark(when_proc[i]);   /* the WHEN handlers' procedures */
     gc_mark(expr);
     gc_mark(val);
     gc_mark(err_last);
@@ -475,6 +530,32 @@ static obj control(uint8_t ctl)
         return NIL;
     }
 
+    case CTL_WAIT: {
+        /* WAIT ticks: [start][ticks][K_WAIT], then the machine waits a
+           frame per step (K_WAIT), running WHEN handlers in between the
+           same way as between instructions. A WAIT inside a handler
+           runs the same way: the machine never calls itself (llvm-mos
+           keeps a non-recursive function's locals in static memory,
+           so nesting it would clobber them). */
+        num n;
+        int32_t t;
+        if (!num_of(pargs[0], &n) || !num_to_int(&n, &t) || t < 0)
+            err_bad_input(pargs[0]);
+        pargc = 0;
+        val = NOVALUE;
+        eval_mode = false;
+        if (t > 0) {
+            /* start and ticks as two 14-bit fixnums each (wait_split):
+               up to 2^28 ticks, 51 days */
+            if (t > 0xFFFFFFF)
+                t = 0xFFFFFFF;
+            wait_split(hal_ticks());
+            wait_split((uint32_t)t);
+            spush(K_WAIT);
+        }
+        return NIL;
+    }
+
     case CTL_REPEAT: {
         /* REPEAT count list; FOREVER list (one input) has count -1 */
         int32_t count = -1;
@@ -761,6 +842,20 @@ static void machine(void)
             obj rem = sget(sp - 1);
             if (val != NOVALUE && (rem != NIL || k == K_SEQ_STMT))
                 err_dont_say(val);
+            if (ev_any && val == NOVALUE) {
+                obj h = when_due();
+                if (h != NIL) {
+                    /* a WHEN handler fired: run it now, as a call of a
+                       procedure of no inputs, then this step again */
+                    ++sp;   /* k back on (its entry above sp is unchanged) */
+                    spush(K_WHEN);
+                    when_sp = sp - 1;
+                    proc = h;
+                    pargc = 0;
+                    cur_infix = 0;
+                    goto dispatch;
+                }
+            }
             if (rem != NIL) {
                 sset(sp - 1, cdr(rem));
                 ++sp;
@@ -784,6 +879,42 @@ static void machine(void)
             }
             break;
         }
+
+        case K_WAIT: {
+            /* [start][ticks] at sp-4 .. sp-1 (K_WAIT popped): one frame,
+               until ticks have passed since start (time in handlers
+               counts) */
+            if (wait_over()) {
+                sp -= 4;
+                val = NOVALUE;
+                break;
+            }
+            hal_wait_ticks(1);   /* (draws trails too) */
+            ++sp;                /* K_WAIT back on */
+            if (hal_stop_key())
+                err_stopped();
+            if (ev_any) {
+                obj h = when_due();
+                if (h != NIL) {
+                    spush(K_WHEN);
+                    when_sp = sp - 1;
+                    proc = h;
+                    pargc = 0;
+                    cur_infix = 0;
+                    goto dispatch;
+                }
+            }
+            break;
+        }
+
+        case K_WHEN:
+            /* a handler has returned: the next fired one may run (ev_any
+               makes the next step look) */
+            when_sp = NONE;
+            val = NOVALUE;
+            ev_any = 1;
+            when_skip = true;
+            break;
 
         case K_CATCH:
             /* [prev_xp][tag][rp][prim]: the list ended; its value (in
@@ -925,6 +1056,23 @@ void eval_init(void)
     fp = rp = NONE;
     expr = val = NIL;
     pargc = 0;
+    when_sp = NONE;
+}
+
+/* At the prompt (repl.c): run a fired WHEN handler's procedure, as the
+   machine does between instructions. The machine evaluates a call of it
+   with no inputs (a one-node call tree), so user_call keeps its single,
+   inlined call site. */
+BANKSAFE void eval_call(obj proc)
+{
+    uint8_t saved = mem_bank_get();
+    spush(K_DONE);
+    spush(K_WHEN);
+    when_sp = sp - 1;
+    expr = node_new(T_TCALL, proc, NIL, NIL);   /* 0 inputs (extra 0) */
+    eval_mode = true;
+    machine();
+    mem_bank_set(saved);
 }
 
 BANKSAFE void eval_line(obj tokens)

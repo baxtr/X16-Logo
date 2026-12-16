@@ -5,10 +5,11 @@
      names.h  the layout of the names in bank BANK_NAMES (offsets),
      names.c  the names themselves, in bank BANK_NAMES.
    The macros (table.c) are MATH PRIM CTRL TURT TRT DAT2 LOOP REPL CTL9
-   FLT SND G2 B10 WSP B14 INP MOT, all (name, function or CTL_*, default, min,
+   FLT SND G2 B10 WSP B14 INP MOT W17, all (name, function or CTL_*, default, min,
    max). TRT is a turtle primitive run once per told turtle (TELL);
    TURT one that acts once whoever is told (CLEAN, WRAP, the screens);
-   MOT a per-turtle one whose function is in BANK_MOTION (motion.c).
+   MOT a per-turtle one whose function is in BANK_MOTION (motion.c);
+   W17 one in BANK_WHEN (when.c).
 
    Rules: ONE ENTRY PER LINE (names.h names each one after its line
    number, __LINE__), and the first twelve stay in the order of the
@@ -182,7 +183,10 @@ CTRL("each", CTL_ASK, 1, 1, 1)
 CTRL("catch", CTL_CATCH, 2, 2, 2)
 CTRL("throw", CTL_CATCH, 1, 1, 2)
 PRIM("repcount", p_repcount, 0, 0, 0)
-SND("wait", p_wait, 1, 1, 1)
+CTRL("wait", CTL_WAIT, 1, 1, 1)   /* frames in the machine (eval.c K_WAIT), not sound.c */
+SND("timer", p_timer, 0, 0, 0)   /* Step 9: seconds since start or RESETTIMER */
+SND("resettimer", p_resettimer, 0, 0, 0)
+SND("resett", p_resettimer, 0, 0, 0)
 SND("tone", p_tone, 2, 2, 2)
 SND("bgtone", p_bgtone, 2, 2, 2)
 SND("quiet", p_quiet, 0, 0, 0)
@@ -252,6 +256,9 @@ MOT("speed", p_speed, 0, 0, 0)
 MOT("setvelocity", p_setvelocity, 1, 1, 1)
 MOT("velocity", p_velocity, 0, 0, 0)
 MOT("settrail", p_settrail, 1, 1, 1)
+W17("when", p_when, 2, 2, 2)   /* WHEN handlers (Step 9d; services/when.c) */
+W17("whens", p_whens, 0, 0, 0)
+W17("clearwhens", p_clearwhens, 0, 0, 0)
 TURT("wrap", p_wrap, 0, 0, 0)
 TURT("window", p_window, 0, 0, 0)
 TRT("fence", p_fence, 0, 0, 0)   /* each told turtle must be on screen */

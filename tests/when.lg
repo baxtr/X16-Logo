@@ -1,0 +1,89 @@
+; WHEN handlers and TIMER (Step 9d). Handlers fire during WAIT here (the
+; test builds move turtles and check handlers only then), one at a time.
+cs pu
+; every n frames
+make "n 0
+when [every 30] [make "n :n + 1]
+wait 95
+print :n
+when [every 30] []
+; touching two turtles: once per contact
+tell 2 st pu setxy 100 0 tell 1
+setxy 0 0 seth 90
+make "hits 0
+when [touching 1 2] [make "hits :hits + 1 print (list "crash pos)]
+setspeed 120
+wait 120
+print :hits
+setspeed 0
+; the same condition replaces the handler; [] removes it
+when [touching 1 2] [print "replaced]
+print whens
+when [touching 1 2] []
+print whens
+; touching any other turtle; hidden turtles don't touch
+home seth 90
+tell 3 st pu setxy 60 0 ht tell 1
+when [touching 1] [print (list "touched pos) setspeed 0]
+setspeed 60
+wait 90
+print pos
+clearwhens
+setspeed 0
+ask 3 [st]
+; over a colour: a wall drawn in colour 4
+cs pu
+setxy 50 -50 pd setpc 4 setxy 50 50 pu setpc 1
+home seth 90
+when [over 1 4] [print (list "wall pos) setspeed 0]
+setspeed 60
+wait 90
+print pos
+clearwhens
+; edge: FENCE stops it, the handler sees it once
+cs pu fence seth 90
+when [edge 1] [print "edge]
+setspeed 600
+wait 30
+print pos
+setspeed 0
+wrap
+clearwhens
+; STOP ends a handler; an error in one stops the program, the handler stays
+when [every 10] [print "a stop print "b]
+wait 10
+when [every 10] [print sum 1]
+wait 10
+print whens
+clearwhens
+; one at a time: a handler that waits holds the others back
+make "log []
+when [every 5] [make "log lput "fast :log]
+when [every 12] [make "log lput "slow :log wait 20 make "log lput "done :log]
+wait 40
+clearwhens
+print :log
+; limits and errors
+repeat 16 [when (list "every repcount) [ignore 1]]
+when [every 99] [print 1]
+print count whens
+clearwhens
+when [touching] [print 1]
+when [touching 1 1] [print 1]
+when [touching 0 1] [print 1]
+when [over 1 256] [print 1]
+when [every 0] [print 1]
+when [nothing] [print 1]
+when [click 1] [print 1]
+when "every [print 1]
+when [every 1] "print
+; TIMER (loosely: on the X16 it counts the real time the instructions
+; between the WAITs take too)
+resettimer
+wait 30
+print timer >= 0.5
+wait 90
+print int timer
+resett
+print timer < 0.1
+print "alive

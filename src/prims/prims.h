@@ -15,8 +15,10 @@ enum {
     CTL_FOR, CTL_FOREACH,
     CTL_WHILE,  /* WHILE UNTIL DO.WHILE DO.UNTIL (told apart by name, loops.c) */
     CTL_CATCH,  /* CATCH and THROW (told apart by their default inputs) */
-    CTL_ASK     /* ASK and EACH (told apart by their number of inputs) */
-    /* room for 2 more: ctl is 4 bits */
+    CTL_ASK,    /* ASK and EACH (told apart by their number of inputs) */
+    CTL_WAIT    /* WAIT: a loop of frames in the machine, so WHEN handlers
+                   run between them (Step 9d) */
+    /* room for 1 more: ctl is 4 bits */
 };
 
 /* Loops (prims/loops.c, bank 8, through resident wrappers in far.c):
@@ -250,7 +252,6 @@ obj p_bury(void);
 obj p_unbury(void);
 obj p_buriedp(void);
 
-obj p_wait(void);
 obj p_tone(void);
 obj p_more(void);   /* misc.c */
 /* listing.c (bank 12) */
@@ -261,6 +262,11 @@ obj p_plists(void);
 obj p_contents(void);
 obj p_procedurep(void);
 obj p_setspeed(void);
+obj p_timer(void);
+obj p_when(void);
+obj p_whens(void);
+obj p_clearwhens(void);
+obj p_resettimer(void);
 obj p_speed(void);
 obj p_setvelocity(void);
 obj p_velocity(void);

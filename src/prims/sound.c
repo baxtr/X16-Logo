@@ -56,7 +56,15 @@ static int32_t arg_trunc(uint8_t i)
     return (int32_t)n.f;
 }
 
-/* t ticks (1/60 s), checking the STOP key each tick; true if stopped */
+/* ticks since `from` (a hal_ticks value), across the clock's wrap */
+static uint32_t ticks_since(uint32_t from)
+{
+    uint32_t now = hal_ticks();
+    return now >= from ? now - from : now + HAL_TICKS_WRAP - from;
+}
+
+/* t ticks (1/60 s), checking the STOP key each tick; true if stopped.
+   (TONE. WAIT is the machine's: core/eval.c K_WAIT.) */
 static bool wait_ticks(int32_t t)
 {
     while (t-- > 0) {
@@ -83,13 +91,22 @@ obj p_tone(void)
     return NOVALUE;
 }
 
-obj p_wait(void)
+/* TIMER: seconds since start-up or RESETTIMER, to 1/60 s (Scratch's
+   and NetLogo's unit; MicroWorlds counts tenths). RESETTIMER / RESETT
+   starts it again from 0. (Step 9) */
+static uint32_t timer_base;
+
+obj p_timer(void)
 {
-    int32_t t = arg_int(0);
-    if (t < 0)
-        err_bad_input(pargs[0]);
-    if (wait_ticks(t))
-        err_stopped();
+    uint32_t t = ticks_since(timer_base);
+    if (t % 60 == 0)
+        return num_from_i32((int32_t)(t / 60));
+    return num_from_float((float)t / 60.0f);
+}
+
+obj p_resettimer(void)
+{
+    timer_base = hal_ticks();
     return NOVALUE;
 }
 

@@ -52,10 +52,10 @@ static void start(void)
 {
     if (started)
         return;
-    static const uint8_t zero[32];
-    for (uint16_t at = 0; at < MT_SIZE; at += 32)
-        mt_xfer(0xFF, at, (uint8_t)(MT_SIZE - at < 32 ? MT_SIZE - at : 32), (uint8_t *)zero,
-                MT_WRITE);
+    /* MT_ZERO, not a buffer of zeros: a constant here is in this code
+       bank, which mt_xfer has unmapped (bank 5 mapped) when it reads */
+    for (uint16_t at = 0; at < MT_SIZE; at += 128)
+        mt_xfer(0xFF, at, (uint8_t)(MT_SIZE - at < 128 ? MT_SIZE - at : 128), 0, MT_ZERO);
     started = true;
     motion_screen_impl();
 }

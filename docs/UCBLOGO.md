@@ -453,3 +453,32 @@ them, with units and details of our own, chosen with Tim):
   fix16 turtle positions; POS and XCOR report where a turtle is now.
   SETRES stops every turtle. In the test builds (and on the host)
   turtles move only during WAIT, so tests don't depend on timing.
+
+### WHEN handlers and TIMER (Step 9d, 2026-12-16)
+
+Extras (Atari Logo had numbered event "demons"; ours name the condition
+as a list, chosen with Tim):
+
+- `WHEN [condition] [instructions]`; the same condition again replaces
+  its handler, `WHEN [condition] []` removes it, `CLEARWHENS` removes
+  all, `WHENS` outputs `[[condition instructions] ...]`; up to 16.
+- Conditions: `[touching a b]`, `[touching a]` (16x16 sprite boxes;
+  hidden turtles don't touch), `[over a colour]` (the pixel under the
+  turtle's centre), `[edge a]` (a FENCE or WINDOW's limit stopped moving
+  turtle a), `[every n]` (frames), `[click]` (a mouse press), `[key]` (a
+  key waiting; not at the prompt, where the keys are the typist's).
+- A handler fires as its condition becomes true (once per contact;
+  `every` and `click` each time) and runs as a procedure of no inputs:
+  `STOP` ends it, an error is reported "in WHEN [condition]" and stops
+  the program, and the handler stays (only explicit removal; Tim: a
+  live system). Handlers run one at a time, between instructions,
+  during `WAIT` (each frame), and at the prompt, where the line being
+  typed is kept and shown again after the handler's output. After one
+  returns, the program runs an instruction before the next may start,
+  so a handler slower than its own `[every n]` slows the program but
+  can't stop it.
+- `WAIT n` now ends n frames after it started, however long handlers
+  run during it.
+- `TIMER`: seconds since start-up or `RESETTIMER` (`RESETT`), with 1/60
+  fractions (Scratch's and NetLogo's unit; MicroWorlds' TIMER counts
+  tenths).

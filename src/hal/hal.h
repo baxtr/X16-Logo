@@ -35,6 +35,15 @@ int  con_poll(void);              /* non-blocking; returns -1 if no key   */
    if no key came. Builds that read their input from a file (the host,
    the X16 test build) just read the next character. */
 #define CON_TIMEOUT (-2)
+/* con_readline: a WHEN handler fired while the line was being typed
+   (when_poll); the text so far is in buf, its length in con_resume.
+   The caller runs the handlers, prompts again and calls con_readline
+   again, which starts from that text (con_resume, then 0). */
+#define CON_EVENT (-3)
+extern uint16_t con_resume;
+/* set by the REPL while it reads a line at the top level (nothing
+   running): only then may con_readline return CON_EVENT */
+extern uint8_t con_wake;
 int  con_getc_wait(uint16_t ticks);
 bool con_keyp(void);              /* would con_getc have a character now? */
 /* Has the user asked to stop the running program (STOP key: Ctrl+C or
@@ -146,6 +155,12 @@ void ed_cursor(uint8_t x, uint8_t y, bool on);
 /* ---- timing ---------------------------------------------------------- */
 #define HAL_TICKS_PER_SEC 60
 void hal_wait_ticks(uint16_t ticks);  /* 1 tick = 1/60 s (one VSYNC) */
+/* a 60 Hz tick count (TIMER, WAIT). It goes back to 0 after
+   HAL_TICKS_WRAP ticks (the X16's KERNAL clock: 24 hours); differences
+   are taken modulo that (prims/sound.c ticks_since). The host counts
+   the ticks WAIT waits, so tests are deterministic. */
+uint32_t hal_ticks(void);
+#define HAL_TICKS_WRAP 5184000UL
 
 /* ---- banked RAM -------------------------------------------------------
  * The X16 exposes banked RAM through an 8 KB window at $A000-$BFFF.

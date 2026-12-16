@@ -53,8 +53,9 @@ void err_procref(obj p)
 {
     if (IS_FIX(p))
         err_str(prim_name((uint16_t)fixval(p)));
-    else if (is_tag(p, T_PROC))   /* a template shows with its brackets */
-        print_obj(node_a(p), true, err_putc);
+    else if (is_tag(p, T_PROC))   /* a template shows with its brackets; a
+                                     WHEN handler as WHEN [condition] */
+        print_obj(node_a(p), (node_extra(p) & PF_RUN) != 0, err_putc);
     else
         print_obj(p, false, err_putc);
 }

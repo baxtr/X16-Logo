@@ -23,7 +23,11 @@
 #include <string.h>
 
 #include "hal/hal.h"
+#include "services/motion.h"
 #include "vera.h"
+
+uint16_t con_resume;   /* hal.h: CON_EVENT */
+uint8_t con_wake;
 
 /* 40x30 with 5 rows of text under the graphics; 80x60 and 10 in the
    640x480 mode (con_resize) */
@@ -385,7 +389,13 @@ bool con_interactive(void) { return false; }
 static uint8_t ex, ey;   /* screen position where the line starts */
 
 /* screen cell of character i of the line; false if it has scrolled away */
-static bool line_cell(uint16_t i, uint8_t *x, uint8_t *y)
+/* The line editor's helpers, and con_readline itself, run only from
+   the REPL's get_line (code bank 7, BANK_REPL), which LTO inlines
+   con_readline into: they live in bank 7 too, out of low RAM (Step 9d:
+   ~700 bytes of C stack room back). */
+#define LINE_EDIT __attribute__((section(".bank7.text")))
+
+LINE_EDIT static bool line_cell(uint16_t i, uint8_t *x, uint8_t *y)
 {
     uint16_t off = ex + i;
     int16_t row = (int16_t)(ey + off / COLS);
@@ -397,7 +407,7 @@ static bool line_cell(uint16_t i, uint8_t *x, uint8_t *y)
 }
 
 /* make room for a line of len characters (plus the cursor after it) */
-static void fit_line(uint16_t len)
+LINE_EDIT static void fit_line(uint16_t len)
 {
     while (ey + (ex + len) / COLS >= ROWS) {
         scroll();
@@ -405,7 +415,7 @@ static void fit_line(uint16_t len)
     }
 }
 
-static void show_cursor(uint16_t pos, bool on)
+LINE_EDIT static void show_cursor(uint16_t pos, bool on)
 {
     uint8_t x, y;
     if (!line_cell(pos, &x, &y))
@@ -415,7 +425,7 @@ static void show_cursor(uint16_t pos, bool on)
     VERA.data0 = on ? (uint8_t)((attr << 4) | (attr >> 4)) : attr;
 }
 
-static void redraw(const char *buf, uint16_t from, uint16_t len)
+LINE_EDIT static void redraw(const char *buf, uint16_t from, uint16_t len)
 {
     uint8_t x, y;
     for (uint16_t i = from; i <= len; ++i)
@@ -423,20 +433,36 @@ static void redraw(const char *buf, uint16_t from, uint16_t len)
             put_at(x, y, i < len ? (uint8_t)buf[i] : ' ');
 }
 
-int con_readline(char *buf, uint16_t max)
+
+LINE_EDIT int con_readline(char *buf, uint16_t max)
 {
     if (mode == SCREEN_FULL)
         screen_set(SCREEN_SPLIT);
     ex = cx;
     ey = cy;
-    uint16_t len = 0, pos = 0;
+    uint16_t len = con_resume, pos = len;   /* a line WHEN interrupted: its text */
+    con_resume = 0;
     int8_t back = -1;   /* Up/Down: which line of the history (con_recall) */
-    fit_line(0);
-    show_cursor(0, true);
+    fit_line(len);
+    redraw(buf, 0, len);
+    show_cursor(pos, true);
     for (;;) {
         uint8_t k;
-        while (!(k = cbm_k_getin()))
+        while (!(k = cbm_k_getin())) {
             x16_frame();   /* moving turtles' trails go on being drawn */
+            if (con_wake && ev_any && when_poll(true)) {
+                /* a WHEN handler fired: keep the text, start a new line
+                   for the handler's output (repl.c runs it, then calls
+                   again) */
+                show_cursor(pos, false);
+                uint16_t end = ex + len;
+                cy = (uint8_t)(ey + end / COLS);
+                cx = (uint8_t)(end % COLS);
+                newline();
+                con_resume = len;
+                return CON_EVENT;
+            }
+        }
         show_cursor(pos, false);
         if (k == K_RETURN) {
             break;

@@ -6,6 +6,8 @@
 
 void eval_init(void);
 void eval_line(obj tokens);        /* run one top-level instruction line */
+void eval_call(obj proc);          /* run a procedure of no inputs (WHEN at the prompt) */
+bool eval_in_when(void);           /* is a WHEN handler running? */
 void eval_reset(void);             /* after an error: restore bindings    */
 obj  eval_current_proc(void);      /* procref running now, or NIL         */
 

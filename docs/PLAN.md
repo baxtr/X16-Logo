@@ -481,8 +481,36 @@ another language (see §11, Forth), and free of GC interactions.
         and clipped lines moved there from bank 4, services/lines.c):
         minimum RAM 256 → 264 KB. tests/motion.lg (host and emulator
         agree, screen checksum included).
-      - [ ] 9d: WHEN handlers (collisions, keys, timers), then tiles
-        and the demo games.
+      - [x] 9d: WHEN handlers (collisions, keys, timers) and TIMER,
+        built 2026-12-16 (services/when.c, code bank 17; checks in
+        x16/motion.s, now in RAM bank 5 after the images, and
+        motion_res.c on the host; tests/when.lg agrees on host and
+        emulator). WAIT became a machine loop (eval.c K_WAIT): a
+        handler run from inside a primitive would nest machine(),
+        whose locals llvm-mos keeps in static memory. Moved to make
+        room: dir.c to bank 17, the line editor's helpers to bank 7.
+        Decisions (Tim, 2026-12-16):
+        - `WHEN [condition] [instructions]`, `WHEN [condition] []`
+          removes one, `CLEARWHENS` removes all, `WHENS` lists; up to
+          16. Conditions: `[touching a b]`, `[touching a]`, `[over a
+          colour]`, `[edge a]`, `[every n]` (frames), `[key]`,
+          `[click]`. Edge-triggered (once per event; `every` each time);
+          the interrupt only sets flags, Logo runs handlers one at a
+          time, in definition order, between instructions, in WAIT and
+          **at the prompt** (Tim: a live system for interactive
+          debugging, like LISP and Forth, in contrast to C).
+        - TOUCHING: 16x16 bounding boxes for now (exact on host and
+          X16); finer options later if needed.
+        - Only explicit removal: errors, STOP and CS leave handlers.
+          An error in a handler is reported "in WHEN [cond]", stops the
+          program, and the handler stays.
+        - Not yet: Logo expressions as conditions.
+        - Elapsed time: `TIMER` (common name: MicroWorlds, Scratch,
+          NetLogo) in seconds with 1/60 fractions, `RESETTIMER` /
+          `RESETT` (Tim: seconds; MicroWorlds counts tenths, so ported
+          MicroWorlds code needs adjusting).
+        - Code bank 17 added (minimum RAM 272 KB).
+      - [ ] 9e: tiles (`SETTILE`), then the demo games.
 
 ## 9. Development environment
 

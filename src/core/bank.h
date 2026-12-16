@@ -59,7 +59,9 @@
 #define BANK_MOTION 16  /* Step 9: turtles that move by themselves (services/motion.c) */
 #define BANK_LINES 16   /* the turtle's clipped and wrapped lines, FILLED's outline,
                            motion trails (services/lines.c) */
-#define CODE_BANKS 16   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_WHEN 17    /* Step 9: WHEN handlers, events (services/when.c) */
+#define BANK_DIR 17     /* directory listings (x16/dir.c), from bank 7 in Step 9d */
+#define CODE_BANKS 17   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table
@@ -72,6 +74,10 @@
    motion table), never a primitive's function, so 5 is free to mean
    this. */
 #define BANK_MOTION_EACH BANK_SPRITES
+/* Not a bank either: a primitive whose function is in BANK_WHEN (17),
+   which the table's 4 bits can't hold (W17 in prims.def). No primitive
+   is in bank 1 (the reader and parser), so 1 is free to mean this. */
+#define BANK_PRIM_17 BANK_FRONT
 
 /* BSTR("text"): a string constant in the calling file's code bank.
    String literals land in resident .rodata whatever the file's section

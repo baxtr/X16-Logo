@@ -317,6 +317,13 @@ void turtle_init(void)
     color = 1;
     mode = TURTLE_WRAP;
     spr_load_images(BANK_SPRITES);
+    /* bank 5's images are in VRAM now: its RAM up to the motion code is
+       the motion table's (services/motion.h). Clear all of it (motion
+       table, sprite places, handlers) before the interrupt could read
+       it: the image bytes left there would read as moving turtles. */
+    for (uint16_t at = 0; at < (EV_FIRE + 1) * MT_N; at += 128)
+        mt_xfer(0xFF, at, 128, 0, MT_ZERO);
+    mt_ready = true;
     /* like CLEARSCREEN, but stay in TEXTSCREEN until the turtle is used */
     turtle_clean();
     tx = ty = th = 0;

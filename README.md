@@ -55,6 +55,14 @@ command splits it (graphics above, five text lines below).
   leave a trail: a line (`SETTRAIL "lines`, the default) or a dot every
   `n` frames (`SETTRAIL [dots 6]`), whose spacing shows the speed.
   `WRAP`, `FENCE` (a moving turtle stops at the edge) and `WINDOW` apply.
+- **Events:** `WHEN [condition] [instructions]` runs the instructions
+  each time the condition becomes true: `[touching 1 2]`, `[touching
+  1]` (any other turtle), `[over 1 4]` (turtle 1 over colour 4), `[edge
+  1]` (a FENCE stopped it), `[every 30]` (frames), `[click]`, `[key]`.
+  They run between instructions, during `WAIT`, and at the prompt too
+  (except `[key]`), one at a time; `STOP` ends one. `WHEN [condition]
+  []` removes one, `CLEARWHENS` all, `WHENS` lists them. `TIMER` gives
+  the seconds since start or `RESETTIMER`/`RESETT`.
 - **Shapes:** `SETSH "triangle` gives the classic Logo triangle, `SETSH
   1`–`32` a shape made with `PUTSH n rows` from 16 rows of 16 colours;
   `SHAPE` and `GETSH n` read them back. `ATARI.SHAPE` converts Atari

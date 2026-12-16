@@ -34,7 +34,9 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            # Step 9, turtle motion (services/motion.h)
            "motion_set", "motion_screen", "motion_stop_all", "motion_drain", "motion_irq_start",
            "turtle_aim", "turtle_trail", "turtle_line", "turtle_motion_push",
-           "vs_irq"}  # vs_irq: the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
+           "when_poll", "when_take",
+           "vs_irq",  # vs_irq: the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
+           "motion_task"}  # bank 5; vs_irq maps the bank first (x16/motion.s)
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 
@@ -89,6 +91,11 @@ def main():
         m = FUNC.match(line)
         if m:
             func = m.group(2)
+            continue
+        # bank 5 starts with the turtle images (data, before its first
+        # function: x16/motion.s); bytes there that disassemble as code
+        # aren't code
+        if section == ".bank5" and func in (None, ".bank5"):
             continue
         if section and section.startswith(".bank") and BANKWRITE.match(line):
             problems.append(f"{section} {func}: writes RAM_BANK ($00): {line.strip()}")

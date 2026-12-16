@@ -1,0 +1,31 @@
+3
+crash [86 0]
+1
+[[touching 1 2] [print "replaced]]
+
+touched [85 0]
+85 0
+wall [50 0]
+50 0
+edge
+150 0
+a
+not enough inputs to sum  in WHEN [every 10]
+[print sum 1]
+[[every 10] [print sum 1]]
+fast fast slow done fast fast slow done
+Too many WHENs (16)
+16
+when doesn't like [touching] as input
+when doesn't like [touching 1 1] as input
+when doesn't like [touching 0 1] as input
+when doesn't like [over 1 256] as input
+when doesn't like [every 0] as input
+when doesn't like [nothing] as input
+when doesn't like [click 1] as input
+when doesn't like every as input
+when doesn't like print as input
+true
+2
+true
+alive

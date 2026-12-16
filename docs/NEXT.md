@@ -6,6 +6,42 @@ pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next:
 
 ## Resume here
 
+**Done 2026-12-16: Step 9d, WHEN handlers** (PLAN.md 9d). As built,
+with two changes from the design below: WAIT is a machine loop
+(K_WAIT), not a primitive that runs handlers itself (nesting machine()
+corrupts its static locals on llvm-mos); and the motion task moved
+into RAM bank 5, after the images, to give back low RAM. Found on the
+way: motion.c cleared the table from a constant in its own code bank,
+which reads as bank 5's bytes once bank 5 is mapped (garbage turtles
+moving); mt_xfer's buffers must be resident. Design as planned:
+- *Where turtles are, for the interrupt.* TOUCHING needs every visible
+  turtle's pixel, moving or not. A second region of bank 5, after the
+  motion table: per turtle SP_XL/XH/YL/YH and SP_VIS (32-byte arrays at
+  $A600). The engine writes it whenever it places a sprite
+  (place_sprite, turtle_show; resident helper), the motion task as it
+  moves one. Cleared at start-up after spr_load_images.
+- *Handler table* (16 entries, bank 5 at $A700, byte arrays): kind, a,
+  b, n (16-bit), counter, state (true last frame), fire (set by the
+  checker, cleared by C). Instruction lists and condition lists are Logo
+  objects in a resident array (GC roots).
+- *Who checks what.* The interrupt (motion.s, after moving): touching
+  (16x16 boxes on SP_*), edge (MF_STOPPED newly set), every n, click (a
+  press counter the mouse task bumps). The Logo side, once per new
+  frame: key (con_keyp), over (gfx_read at the turtle's pixel; mode-
+  independent; may miss a frame during a long primitive or a
+  collection). Edge-triggered: fire when true now and not last frame.
+- *Running.* ev_any (golden RAM) is checked with mt_any between
+  instructions (eval.c), each frame of WAIT and at the prompt. The
+  lowest-numbered fired handler runs as an inserted call (a frame like
+  a template's, so STOP ends it and errors say "in WHEN [cond]"); a
+  K_WHEN marker clears "in a handler" when it returns; one at a time.
+- *At the prompt:* con_readline returns early (CON_EVENT) when ev_any is
+  set, keeping the typed text; the REPL runs the handler(s), then the
+  line editor redraws the prompt and the unfinished line.
+- *TIMER*: the KERNAL's jiffy clock (RDTIM) minus a reset value, in
+  seconds; host: ticks counted in WAIT.
+- Code: probably code bank 17 (bank 16 has ~425 bytes).
+
 **Done 2026-12-09 (option B chosen):** the parser, reader and printer
 are no longer recursive; pending work sits on the evaluator stack. The
 printer moved to bank 6 (C stack room 1,199 → 1,749 bytes). The emulator

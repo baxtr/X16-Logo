@@ -101,6 +101,10 @@ __attribute__((noinline)) void turtle_trail(int16_t x0, int16_t y0, int16_t x1, 
 {
     FARV(BANK_LINES, turtle_trail_impl(x0, y0, x1, y1, c));
 }
+bool when_poll_impl(bool at_prompt);
+__attribute__((noinline)) bool when_poll(bool at_prompt) { return FAR(BANK_WHEN, when_poll_impl(at_prompt)); }
+obj when_take_impl(void);
+__attribute__((noinline)) obj when_take(void) { return FAR(BANK_WHEN, when_take_impl()); }
 void turtle_motion_push_impl(bool force);
 __attribute__((noinline)) void turtle_motion_push(bool force)
 {
@@ -265,5 +269,7 @@ __attribute__((noinline)) obj prim_call(const struct prim *p)
         return turtle_each(p, BANK_TURTLE);
     if (p->bank == BANK_MOTION_EACH)
         return turtle_each(p, BANK_MOTION);
+    if (p->bank == BANK_PRIM_17)
+        return FAR(BANK_WHEN, p->fn());
     return FAR(p->bank, p->fn());
 }

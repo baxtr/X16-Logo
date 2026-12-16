@@ -20,6 +20,8 @@
 #define K_REPEAT   FIXC(6)
 #define K_LOOP     FIXC(7)   /* a loop frame below (prims/loops.c)      */
 #define K_CATCH    FIXC(8)   /* a CATCH's instruction list has finished */
+#define K_WHEN     FIXC(9)   /* a WHEN handler has returned (services/when.c) */
+#define K_WAIT     FIXC(10)  /* WAIT: [start][ticks] below (2 fixnums each), a frame a step */
 /* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
    it; the value in val is input i */
 #define K_ARG0     FIXC(16)

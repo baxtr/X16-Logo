@@ -187,6 +187,9 @@ bool con_keyp(void)
     return true;
 }
 
+uint16_t con_resume;   /* (the host's prompt never returns CON_EVENT) */
+uint8_t con_wake;
+
 int con_readline(char *buf, uint16_t max)
 {
     fflush(stdout);
@@ -330,9 +333,13 @@ void fm_stop(void)
 }
 
 static void snd_bg_tick(void);
+static uint32_t host_ticks;   /* the ticks WAIT has waited */
+uint32_t hal_ticks(void) { return host_ticks; }
+
 void hal_wait_ticks(uint16_t ticks)
 {
     while (ticks--) {
+        ++host_ticks;
         snd_bg_tick();
         motion_tick();   /* the X16's interrupt moves turtles each frame */
         if (mt_any)
@@ -585,6 +592,7 @@ void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
         spr[n].x = x;
         spr[n].y = y;
     }
+    spr_note(n, x, y, visible);   /* for WHEN [touching ...] */
 }
 
 /* ---- sound ----------------------------------------------------------- */
