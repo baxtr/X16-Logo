@@ -10,6 +10,16 @@
  * or would still reach something that has gone. Keeping trees matters
  * for games: a procedure defined mid-game (an autoloaded library
  * procedure, an edit) no longer makes every procedure parse again.
+ *
+ * RULE for anything added later (macros, inlining, remembered macro
+ * expansions ...): a redefinition with the same inputs only replaces
+ * the node's body and clears its own parsed form (field c). So anything
+ * derived from a procedure's BODY must either be kept in that
+ * procedure's field c (cleared here) or bump defgen when made stale; a
+ * copy kept anywhere else would silently go on using the old body. A
+ * new kind of procedure (a macro) needs its own PF_* flag: same_inputs
+ * compares the flags, so turning a procedure into a macro or back makes
+ * every call parse again.
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank9.text" rodata = ".bank9.rodata"

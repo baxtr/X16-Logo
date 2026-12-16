@@ -8,6 +8,8 @@
 /* bumped when a definition may change how calls parse (a different
    number of inputs, a primitive replaced, ERASE, COPYDEF, a new ? or #
    procedure; core/procdef.c): every parsed tree is then rebuilt */
+/* Anything derived from a procedure's body (not just its inputs) must
+   live in its field c or bump defgen: see the RULE in core/procdef.c. */
 extern uint16_t defgen;
 /* the procedure, and the line, whose body proc_cache is turning into
    trees (NIL otherwise): an error there is reported "in" it, with that
