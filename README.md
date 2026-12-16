@@ -134,8 +134,11 @@ make x16        # → build/x16/LOGO.PRG + LOGO.BNK, SELFTEST.PRG
 make host       # → build/host/logo (native, with ASan/UBSan)
 make test       # host build + test suite
 make run        # launch LOGO.PRG in x16emu
+make cart       # → build/x16/LOGO.CRT + LOGO.BIN, the ROM cartridge
+make run-cart   # boot LOGO.CRT in x16emu, with an empty SD card
 make emu-test   # unattended hardware self-test in x16emu
 make emu-logo-test  # run tests/*.lg in x16emu (EMU_RAM=512 for 512 KB)
+make emu-cart-test  # the same, booted from the cartridge (TESTS="..." for some)
 make size       # section sizes of the X16 build
 ```
 
@@ -189,7 +192,31 @@ To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
 `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
 library. At least 256 KB of banked RAM is needed;
-512 KB or more gives the full 256 KB heap.
+512 KB or more gives the full 256 KB heap. Or use a cartridge (below).
+
+### Running from a cartridge
+
+`make cart` puts X16 Logo in cartridge ROM: the program, its banked code
+and the whole library, 192 KB in ROM banks 32–43. With the cartridge in,
+the X16 starts Logo when it is switched on, with no SD card needed (hold
+**Shift** while it starts to go to BASIC instead). Two files hold the
+same ROM image:
+
+- `build/x16/LOGO.BIN`: the raw image, 16 KB per bank from bank 32. This
+  is the file to write to a real cartridge's ROM or flash (with an EPROM
+  programmer, or the cartridge's own flashing tool), and what
+  `x16emu -cartbin` takes.
+- `build/x16/LOGO.CRT`: the emulator's cartridge format, with the banks
+  marked as ROM: `x16emu -cart build/x16/LOGO.CRT`. `make run-cart` does
+  this with an empty folder as the SD card.
+
+Logo still runs from RAM: at start-up the cartridge copies the program
+into memory, which takes a fraction of a second. Library files
+(`LOGOLIB/...`) are read from the cartridge when they aren't on the SD
+card. A copy on the SD card comes first, so a changed library file there
+replaces the cartridge's. `LOAD`, `SAVE` and the other file commands
+use the SD card as usual. `FILES` and `DIR` list only the SD card. The
+cartridge needs the same 256 KB of banked RAM or more.
 
 ### Host build environment variables
 
@@ -210,6 +237,7 @@ src/core/        portable interpreter core (Step 2+)
 src/prims/       Logo primitives (in banked RAM on the X16)
 src/hal/hal.h    hardware abstraction interface
 src/hal/x16/     Commander X16 implementation (VERA, PSG, KERNAL, banks)
+src/hal/x16/cart/  the cartridge's boot code (ROM bank 32)
 src/hal/host/    native implementation for testing
 lib/LOGOLIB/     the Logo library (one procedure per file, autoloaded)
 examples/        example programs

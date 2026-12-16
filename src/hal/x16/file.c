@@ -1,6 +1,8 @@
 /* file.c — text files through the KERNAL and CMDR-DOS (SD card, or the
    host filesystem in x16emu): the Logo library (LOGOLIB/NAME.LG), LOAD,
-   SAVE and, later, OPENREAD/OPENWRITE.
+   SAVE, OPENREAD/OPENWRITE. When X16 Logo runs from its cartridge, a
+   file to read that isn't on the SD card (or with no SD card) is looked
+   for in the cartridge's copy of the library (below).
 
    Up to HAL_FILES files are open at once. Handle h uses logical file
    and secondary address FIRST_LFN + h (4-9) on drive 8; the test build's
@@ -11,10 +13,11 @@
    Lines are read up to '\n' or '\r' (either ends a line); written lines
    end with '\n', so files can be edited on a PC.
 
-   Low RAM: opening, reading and closing run from code bank 7 (BANKED,
-   with the REPL that reads files most), behind small resident wrappers
-   at the end of this file; hal_fputc and hal_feof stay resident, as
-   console output (con_putc) can be sent to a file from any bank. */
+   Low RAM: opening, reading and closing run from code bank BANK_FILES
+   (15), behind small resident wrappers at the end of this file;
+   hal_fputc and hal_feof stay resident, as console output (con_putc)
+   can be sent to a file from any bank. File names and buffers passed in
+   must be in low RAM (not another bank's rodata). */
 #include <cbm.h>
 
 #include "core/bank.h"
@@ -22,33 +25,134 @@
 
 #if defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 #define BANKED
+#define BANKED_DATA
 #else
-#define BANKED __attribute__((section(".bank7.text"), noinline))
+#define BANKED __attribute__((section(".bank15.text"), noinline))
+#define BANKED_DATA __attribute__((section(".bank15.data")))
+/* string constants too: only the banked code uses them */
+#pragma clang section rodata = ".bank15.rodata"
 #endif
 
-#define FIRST_LFN 4
-#define CMD_LFN   15
-#define DIR_LFN   11   /* the directory listing (secondary address 0) */
-#define DRIVE     8
+#include "dos.h"
 
-static bool in_use[HAL_FILES];
+#define FIRST_LFN 4
+
+/* in_use: 0 free, IN_DRIVE a file on the drive, IN_CART one in the
+   cartridge */
+enum { IN_DRIVE = 1, IN_CART };
+static uint8_t in_use[HAL_FILES];
 static bool at_eof[HAL_FILES];
 
-/* the drive's status code (00 = OK, 62 = file not found, ...) */
-static BANKED uint8_t dos_status(void)
+/* ---- the cartridge's library -----------------------------------------
+   The cartridge build (tools/make_cart.py, cart/boot.s) keeps the
+   library in cartridge ROM: bank 32 starts "CX16" ... "LOGO", and its
+   header gives the place of a directory of entries
+     name, NUL-ended ("LOGOLIB/MAP.LG")   address (2)   bank   size (2)
+   ending with an empty name. The bytes run on from $FFFF to $C000 in
+   the next bank. Only reading: a file on the drive comes first, so a
+   changed copy on the SD card wins. */
+#define CART_HDR_LIB 0xC016   /* the directory's place (a cart_pos) */
+
+/* a place in cartridge ROM; cart_get (cartrom.s) gives the byte there
+   and moves on */
+struct cart_pos {
+    uint16_t addr;   /* $C000-$FFFF */
+    uint8_t bank;    /* 32-255 */
+};
+uint8_t cart_get(struct cart_pos *p);
+
+/* an open cartridge file: where it's up to, and how many bytes are left
+   (the same layout as a directory entry after the name) */
+static struct cart_file {
+    struct cart_pos at;
+    uint16_t left;
+} cart[HAL_FILES] BANKED_DATA;
+
+static BANKED uint8_t upper(uint8_t c) { return c >= 'a' && c <= 'z' ? (uint8_t)(c - 32) : c; }
+
+/* read n bytes from p into to */
+static BANKED void cart_read(struct cart_pos *p, void *to, uint8_t n)
 {
-    cbm_k_setnam("");
-    cbm_k_setlfs(CMD_LFN, DRIVE, 15);
-    if (cbm_k_open())
-        return 99;
-    cbm_k_chkin(CMD_LFN);
-    uint8_t code = (uint8_t)((cbm_k_chrin() - '0') * 10);
-    code = (uint8_t)(code + (cbm_k_chrin() - '0'));
-    while (!(cbm_k_readst() & 0x40) && cbm_k_chrin() != 0x0D)
-        ;   /* rest of the message */
-    cbm_k_clrch();
-    cbm_k_close(CMD_LFN);
-    return code;
+    for (uint8_t *d = to; n; --n)
+        *d++ = cart_get(p);
+}
+
+/* open file `name` from the cartridge as handle h; false if there's no
+   X16 Logo cartridge, or no such file in it */
+static BANKED bool cart_open(const char *name, int8_t h)
+{
+    /* "CX16", the jump to the boot code, "LOGO" (cart/boot.s) */
+    const char *sig = "CX16...LOGO";
+    struct cart_pos p = {0xC000, 32};
+    for (uint8_t i = 0; sig[i]; ++i)
+        if (cart_get(&p) != (uint8_t)sig[i] && sig[i] != '.')
+            return false;
+    p.addr = CART_HDR_LIB;
+    struct cart_pos dir;
+    cart_read(&p, &dir, sizeof dir);
+    p = dir;
+    for (;;) {
+        uint8_t i = 0;
+        bool same = true;
+        uint8_t c;
+        while ((c = cart_get(&p)) != 0) {
+            if (upper(c) != upper((uint8_t)name[i]))
+                same = false;
+            if (same)
+                ++i;
+        }
+        if (!same || name[i]) {
+            if (i == 0 && same)
+                return false;   /* the empty name: the end */
+            p.addr += sizeof(struct cart_file);   /* stays in the bank: */
+            if (p.addr < 0xC000) {                /* or past $FFFF */
+                p.addr += 0xC000;
+                ++p.bank;
+            }
+            continue;
+        }
+        cart_read(&p, &cart[h], sizeof(struct cart_file));
+        return true;
+    }
+}
+
+/* the next byte of file h: -1 if there's none (an error, or the end);
+   at_eof[h] set once the last one has been read. For a file on the
+   drive, its channel must be the input (CHKIN). */
+static BANKED int next_byte(int8_t h)
+{
+    if (in_use[h] == IN_CART) {
+        struct cart_file *f = &cart[h];
+        if (!f->left) {
+            at_eof[h] = true;
+            return -1;
+        }
+        if (!--f->left)
+            at_eof[h] = true;
+        return cart_get(&f->at);
+    }
+    uint8_t c = cbm_k_chrin();
+    uint8_t st = cbm_k_readst();
+    if (st & ~0x40) {   /* error: no byte */
+        at_eof[h] = true;
+        return -1;
+    }
+    if (st & 0x40)      /* that was the last byte */
+        at_eof[h] = true;
+    return c;
+}
+
+/* select / unselect file h's channel, for a file on the drive */
+static BANKED void chan_in(int8_t h)
+{
+    if (in_use[h] == IN_DRIVE)
+        cbm_k_chkin((uint8_t)(FIRST_LFN + h));
+}
+
+static BANKED void chan_done(int8_t h)
+{
+    if (in_use[h] == IN_DRIVE)
+        cbm_k_clrch();
 }
 
 static BANKED int8_t fopen_b(const char *name, char mode)
@@ -61,6 +165,7 @@ static BANKED int8_t fopen_b(const char *name, char mode)
     /* writing: "@:" replaces an existing file, ",S,W" opens it to
        write; appending: ",S,A" */
     char wname[HAL_NAME_MAX + 7];   /* briefly, on the C stack */
+    const char *dname = name;
     if (mode != 'r') {
         char *p = wname;
         if (mode == 'w') {
@@ -74,18 +179,23 @@ static BANKED int8_t fopen_b(const char *name, char mode)
         *p++ = ',';
         *p++ = mode == 'w' ? 'W' : 'A';
         *p = 0;
-        name = wname;
+        dname = wname;
     }
     uint8_t lfn = (uint8_t)(FIRST_LFN + h);
-    cbm_k_setnam(name);
+    cbm_k_setnam(dname);
     cbm_k_setlfs(lfn, DRIVE, lfn);
+    uint8_t where = IN_DRIVE;
     if (cbm_k_open())
-        return -1;
-    if (dos_status() >= 20) {   /* 00-19 are OK messages */
+        where = 0;
+    else if (dos_status() >= 20) {   /* 00-19 are OK messages */
         cbm_k_close(lfn);
-        return -1;
+        where = 0;
     }
-    in_use[h] = true;
+    if (!where && mode == 'r' && cart_open(name, h))
+        where = IN_CART;
+    if (!where)
+        return -1;
+    in_use[h] = where;
     at_eof[h] = false;
     return h;
 }
@@ -96,26 +206,17 @@ static BANKED int freadline_b(int8_t h, char *buf, uint16_t max)
         return -1;
     uint16_t n = 0;
     bool got_line = false;
-    cbm_k_chkin((uint8_t)(FIRST_LFN + h));
-    for (;;) {
-        uint8_t c = cbm_k_chrin();
-        uint8_t st = cbm_k_readst();
-        if (st & ~0x40) {             /* error: no byte */
-            at_eof[h] = true;
+    chan_in(h);
+    while (!got_line && !at_eof[h]) {
+        int c = next_byte(h);
+        if (c < 0)
             break;
-        }
         if (c == '\n' || c == '\r')
             got_line = true;
         else if (n + 1 < max)
             buf[n++] = (char)c;
-        if (st & 0x40) {              /* that was the last byte */
-            at_eof[h] = true;
-            break;
-        }
-        if (got_line)
-            break;
     }
-    cbm_k_clrch();
+    chan_done(h);
     buf[n] = 0;
     if (at_eof[h] && n == 0 && !got_line)
         return -1;
@@ -126,16 +227,9 @@ static BANKED int fgetc_b(int8_t h)
 {
     if (at_eof[h])
         return -1;
-    cbm_k_chkin((uint8_t)(FIRST_LFN + h));
-    uint8_t c = cbm_k_chrin();
-    uint8_t st = cbm_k_readst();
-    cbm_k_clrch();
-    if (st & ~0x40) {   /* error: no byte */
-        at_eof[h] = true;
-        return -1;
-    }
-    if (st & 0x40)      /* that was the last byte */
-        at_eof[h] = true;
+    chan_in(h);
+    int c = next_byte(h);
+    chan_done(h);
     return c == '\r' ? '\n' : c;
 }
 
@@ -158,164 +252,23 @@ static BANKED void fclose_b(int8_t h)
 {
     if (h < 0 || h >= HAL_FILES || !in_use[h])
         return;
-    cbm_k_close((uint8_t)(FIRST_LFN + h));
-    in_use[h] = false;
-}
-
-/* ---- directory listings ------------------------------------------------
-   CMDR-DOS gives a listing as a BASIC program, as for DOS"$": a load
-   address, then one line per entry: link (2 bytes, 0 at the end), size
-   in blocks (2), then text up to a 0: "NAME"  TYPE. The first line is
-   the disk's name, the last "BLOCKS FREE." (no quotes): both skipped.
-   The command: $:pattern [=D for folders only]. A folder is listed by
-   changing into it first (CD:path on the command channel) and back
-   after (CD:.. once for each part of the path): x16emu's host
-   filesystem doesn't take a path in the listing command (CMDR-DOS on an
-   SD card would: $//path/:pattern). */
-static bool dir_first;
-static uint8_t dir_depth;   /* CD:.. to do when the listing ends */
-
-/* a DOS command on the command channel ("CD:..."); true if it worked */
-static BANKED bool dos_command(const char *cmd)
-{
-    cbm_k_setnam(cmd);
-    cbm_k_setlfs(CMD_LFN, DRIVE, 15);
-    if (cbm_k_open())
-        return false;
-    cbm_k_close(CMD_LFN);
-    return dos_status() < 20;
-}
-
-static BANKED uint8_t dir_byte(bool *end)
-{
-    uint8_t c = cbm_k_chrin();
-    if (cbm_k_readst())
-        *end = true;
-    return c;
-}
-
-/* back to the folder the listing started in */
-static BANKED void dir_close_cd(void)
-{
-    static const char up[] = "CD:..";
-    for (; dir_depth > 0; --dir_depth)
-        dos_command(up);
-}
-
-static BANKED bool dir_open_b(const char *path, const char *pattern, bool dirs_only)
-{
-    char cmd[HAL_NAME_MAX + 12];   /* briefly, on the C stack */
-    char *p = cmd;
-    dir_depth = 0;
-    if (*path) {   /* CD:path */
-        *p++ = 'C';
-        *p++ = 'D';
-        *p++ = ':';
-        dir_depth = 1;
-        for (; *path && p < cmd + HAL_NAME_MAX + 3; ++path) {
-            if (*path == '/')
-                ++dir_depth;
-            *p++ = *path;
-        }
-        *p = 0;
-        if (!dos_command(cmd))
-            return false;   /* no such folder */
-        p = cmd;
-    }
-    *p++ = '$';
-    *p++ = ':';
-    if (!*pattern)
-        *p++ = '*';
-    while (*pattern && p < cmd + HAL_NAME_MAX + 8)
-        *p++ = *pattern++;
-    if (dirs_only) {
-        *p++ = '=';
-        *p++ = 'D';
-    }
-    *p = 0;
-    cbm_k_setnam(cmd);
-    cbm_k_setlfs(DIR_LFN, DRIVE, 0);
-    if (cbm_k_open() || dos_status() >= 20) {
-        cbm_k_close(DIR_LFN);
-        dir_close_cd();
-        return false;
-    }
-    bool end = false;
-    cbm_k_chkin(DIR_LFN);
-    dir_byte(&end);   /* the load address */
-    dir_byte(&end);
-    cbm_k_clrch();
-    dir_first = true;
-    return !end;
-}
-
-static BANKED bool dir_next_b(char *name, uint8_t max, bool *is_dir)
-{
-    bool end = false, found = false;
-    cbm_k_chkin(DIR_LFN);
-    while (!found && !end) {
-        uint8_t lo = dir_byte(&end), hi = dir_byte(&end);
-        if (end || (lo == 0 && hi == 0))
-            break;
-        dir_byte(&end);   /* size in blocks */
-        dir_byte(&end);
-        uint8_t q = 0, n = 0, t = 0;
-        char type[4] = {0, 0, 0, 0};
-        uint8_t c;
-        while (!end && (c = dir_byte(&end)) != 0) {
-            if (c == '"') {
-                ++q;
-            } else if (q == 1) {
-                if (n + 1 < max)
-                    name[n++] = (char)c;
-            } else if (q == 2 && c != ' ' && t < 3) {
-                type[t++] = (char)c;
-            }
-        }
-        name[n] = 0;
-        if (dir_first) {   /* the disk's name */
-            dir_first = false;
-            continue;
-        }
-        if (q < 2)         /* BLOCKS FREE. */
-            continue;
-        *is_dir = type[0] == 'D' && type[1] == 'I' && type[2] == 'R';
-        found = true;
-    }
-    cbm_k_clrch();
-    return found;
-}
-
-static BANKED void dir_close_b(void)
-{
-    cbm_k_close(DIR_LFN);
-    dir_close_cd();
+    if (in_use[h] == IN_DRIVE)
+        cbm_k_close((uint8_t)(FIRST_LFN + h));
+    in_use[h] = 0;
 }
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
 __attribute__((noinline)) int8_t hal_fopen(const char *name, char mode)
 {
-    return FAR(BANK_REPL, fopen_b(name, mode));
+    return FAR(BANK_FILES, fopen_b(name, mode));
 }
 
-__attribute__((noinline)) int hal_fgetc(int8_t h) { return FAR(BANK_REPL, fgetc_b(h)); }
+__attribute__((noinline)) int hal_fgetc(int8_t h) { return FAR(BANK_FILES, fgetc_b(h)); }
 
 __attribute__((noinline)) int hal_freadline(int8_t h, char *buf, uint16_t max)
 {
-    return FAR(BANK_REPL, freadline_b(h, buf, max));
+    return FAR(BANK_FILES, freadline_b(h, buf, max));
 }
 
-__attribute__((noinline)) void hal_fclose(int8_t h) { FARV(BANK_REPL, fclose_b(h)); }
-
-__attribute__((noinline)) bool hal_dir_open(const char *path, const char *pattern, bool dirs_only)
-{
-    return FAR(BANK_REPL, dir_open_b(path, pattern, dirs_only));
-}
-
-__attribute__((noinline)) bool hal_dir_next(char *name, uint8_t max, bool *is_dir)
-{
-    return FAR(BANK_REPL, dir_next_b(name, max, is_dir));
-}
-
-__attribute__((noinline)) void hal_dir_close(void) { FARV(BANK_REPL, dir_close_b()); }
+__attribute__((noinline)) void hal_fclose(int8_t h) { FARV(BANK_FILES, fclose_b(h)); }

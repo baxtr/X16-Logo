@@ -40,7 +40,8 @@ SECTIONS {
         /* bank 14 also holds data written at run time (.bank14.data:
            the turtles' stored state, services/turtles.c) */
         .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.* .bank14.data .bank14.data.*) }
-        .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.*) }
+        /* and bank 15: the file HAL's state (x16/file.c) */
+        .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.* .bank15.data .bank15.data.*) }
     } >bankwin
 }
 

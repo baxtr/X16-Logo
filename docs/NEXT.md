@@ -687,9 +687,50 @@ names"): room.
   - *Limits:* a patterned area can't be refilled as a whole (its
     pixels of one colour aren't joined), as on 8-bit machines; the
     host's PPM now uses the full 256-colour palette.
-- *Next:* 8e (ROM cartridge), then the Step 8 audit (with Tim's
-  make-every-command-fail checks). Then the agreed cheap names
-  (BURIED, CLEARTEXT/CT, CURSOR, SETCURSOR).
+- **Done 2026-12-16: 8e the ROM cartridge** (Tim has a physical card
+  on order). `make cart` -> build/x16/LOGO.CRT (x16emu -cart) and
+  LOGO.BIN (raw from bank 32: x16emu -cartbin, or for programming the
+  card); `make run-cart`; `make emu-cart-test`.
+  - *Layout:* bank 32 is src/hal/x16/cart/boot.s (cart.ld): "CX16",
+    the entry at $C004, a header at $C007 ("LOGO", the places of
+    LOGO.PRG, LOGO.BNK, the library directory, and _start), vectors to
+    an RTI. From bank 33 a page-aligned stream (tools/make_cart.py):
+    LOGO.PRG, LOGO.BNK, the library (directory, then files). 192 KB,
+    banks 32-43.
+  - *Boot:* the KERNAL (r49 boot_cartridge) calls $C004 with
+    interrupts off after setting up screen, sound and DOS; Shift skips
+    it. boot.s copies a 114-byte copier to $9E00 (make_cart checks
+    LOGO.PRG ends below), which copies LOGO.PRG to $0801 and LOGO.BNK
+    to RAM banks 1-15 with interrupts off, maps the KERNAL back, CLI,
+    and jumps to _start (taken from the PRG's SYS stub). BYE returns
+    to the KERNAL, which starts BASIC.
+  - *Knowing:* make_cart patches the cartridge's copy of LOGO.PRG:
+    `hal_code_source` (x16/system.c, volatile, initialised 'D') becomes
+    'C', and hal_load_code then skips loading LOGO.BNK (the signatures
+    are still checked). Chosen over a golden-RAM marker, which cost
+    ~130 resident bytes once LTO reshuffled main.
+  - *Library from ROM:* x16/file.c: a file opened to read that isn't
+    on the drive (or no SD card) is looked up in the cartridge's
+    directory (case ignored); an SD copy wins. cartrom.s cart_get
+    reads a byte with SEI around the ROM-bank switch (a cartridge bank
+    has no IRQ handler) and steps the place. in_use[] now says drive or
+    cartridge; one next_byte() serves both in freadline/fgetc.
+  - *Moves:* the file HAL went from bank 7 to bank 15 (BANK_FILES);
+    the directory listing (DIR/FILES/DIRS) split out to x16/dir.c and
+    stays in bank 7 (both didn't fit bank 15); dos_status() is in
+    x16/dos.h, one copy per bank. Their string constants are now banked
+    too. Bank 15 has 454 bytes free, bank 7 ~580.
+  - *Cost:* resident 27 bytes (C stack room 1,826 -> 1,799).
+  - *Not done:* FILES/DIR don't list the cartridge's library (needs
+    room in bank 7); dir.lg is left out of emu-cart-test for that. An
+    NMI while a cartridge bank other than 32 is mapped would crash
+    (no vectors there; only for a few cycles at a time).
+  - *For the real card:* which card it is decides how LOGO.BIN gets
+    written (programmer or its own flasher); the image starts at bank
+    32. Untested on hardware so far.
+- *Next:* the Step 8 audit (with Tim's make-every-command-fail
+  checks). Then the agreed cheap names (BURIED, CLEARTEXT/CT, CURSOR,
+  SETCURSOR).
 
 **8c design: multiple turtles (agreed with Tim, 2026-12-16).** Modelled
 on Atari Logo (1983; checked in its Reference Manual, archive.org

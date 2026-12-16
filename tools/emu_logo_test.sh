@@ -8,6 +8,10 @@
 #   TESTS="tests/gc.lg"   run selected tests
 #   EMU_RAM=512           machine size in KB (default 2048)
 #   EMU_TIMEOUT=180       seconds per test
+#   EMU_CART=x.crt        boot this cartridge instead of loading LOGO.PRG
+#   EMU_FSROOT=dir        the emulated SD card (default: the build dir);
+#                         with EMU_CART, a folder without LOGOLIB tests
+#                         the cartridge's library
 #
 # A test also fails if its stacks got too deep (high-water marks printed
 # by the test build): more than HW_MAX bytes of the 256-byte 6502 stack
@@ -20,15 +24,21 @@ DIR="$1"
 X16EMU="${X16EMU:-x16emu}"
 RAM="${EMU_RAM:-2048}"
 TIMEOUT="${EMU_TIMEOUT:-180}"
+FSROOT="${EMU_FSROOT:-$DIR}"
+if [ -n "${EMU_CART:-}" ]; then
+    START=(-cart "$EMU_CART")
+else
+    START=(-prg "$DIR/LOGO.PRG" -run)
+fi
 pass=0
 fail=0
 
 for t in ${TESTS:-tests/*.lg}; do
     exp="${t%.lg}.expected"
-    cp "$t" "$DIR/TEST.LG"
+    cp "$t" "$FSROOT/TEST.LG"
     log=$(mktemp)
     start=$(date +%s)
-    "$X16EMU" -sound none -fsroot "$DIR" -prg "$DIR/LOGO.PRG" -run -echo iso -warp -ram "$RAM" \
+    "$X16EMU" -sound none -fsroot "$FSROOT" "${START[@]}" -echo iso -warp -ram "$RAM" \
         >"$log" 2>&1 &
     pid=$!
     for _ in $(seq $((TIMEOUT * 4))); do
@@ -62,7 +72,7 @@ for t in ${TESTS:-tests/*.lg}; do
     fi
     rm -f "$log" "$log.diff"
 done
-rm -f "$DIR/TEST.LG"
+rm -f "$FSROOT/TEST.LG"
 
 echo "emulator: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

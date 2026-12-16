@@ -63,7 +63,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test gc-stress run emu-test emu-logo-test size clean ucb-compare
+.PHONY: all x16 host test gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare
 
 all: x16 host
 
@@ -118,6 +118,24 @@ RUN_FLAGS ?=
 run: $(X16_PRG) $(X16_BNK)
 	"$(X16EMU)" -fsroot $(X16_DIR) -prg $(X16_PRG) -run -scale 2 $(RUN_FLAGS)
 
+# The cartridge (Step 8e; README "Running from a cartridge"): LOGO.PRG,
+# LOGO.BNK and the library in cartridge ROM from bank 32, as LOGO.CRT
+# (x16emu -cart) and LOGO.BIN (raw: x16emu -cartbin, or to program a
+# real cartridge). src/hal/x16/cart/ has the boot code (bank 32).
+X16_CART_BOOT := $(X16_DIR)/CARTBOOT.BIN
+cart: $(X16_DIR)/LOGO.CRT
+$(X16_DIR)/LOGO.CRT: $(X16_PRG) $(X16_BNK) $(LIB_FILES) src/hal/x16/cart/boot.s \
+                     src/hal/x16/cart/cart.ld tools/make_cart.py
+	$(X16_CC) -nostdlib -nostartfiles -Wl,-e,0 -T src/hal/x16/cart/cart.ld \
+		-o $(X16_CART_BOOT) src/hal/x16/cart/boot.s
+	@python3 tools/make_cart.py $(LLVM_MOS)/bin/llvm-nm $(X16_DIR)/LOGO.elf $(X16_CART_BOOT) $(X16_PRG) $(X16_BNK) \
+		$(X16_DIR)/LOGO.BIN $@ $(LIB_FILES) $(CART_EXTRA_LIB)
+
+# run the cartridge with no files: a folder of its own as the SD card
+run-cart: $(X16_DIR)/LOGO.CRT
+	@mkdir -p $(BUILD)/cartfs
+	"$(X16EMU)" -fsroot $(BUILD)/cartfs -cart $(X16_DIR)/LOGO.CRT -scale 2 $(RUN_FLAGS)
+
 emu-test: $(X16_TEST)
 	@X16EMU="$(X16EMU)" tools/emu_smoke.sh $(X16_TEST)
 
@@ -127,6 +145,19 @@ emu-logo-test:
 		$(BUILD)/x16test/LOGO.PRG
 	@mkdir -p $(BUILD)/x16test/LOGOLIB && cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16test/LOGOLIB/
 	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
+
+# The same tests on the cartridge build, with an SD card holding only
+# TEST.LG (and what the tests write): the library comes from the
+# cartridge. TESTS="tests/x.lg ..." picks some. Not dir.lg, which lists
+# the SD card's LOGOLIB folder (FILES doesn't list the cartridge).
+CART_TESTS := $(filter-out tests/dir.lg,$(wildcard tests/*.lg))
+emu-cart-test:
+	@rm -f $(BUILD)/x16test/LOGO.CRT
+	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \
+		CART_EXTRA_LIB="$(TEST_LIB_FILES)" $(BUILD)/x16test/LOGO.CRT
+	@rm -rf $(BUILD)/x16cartfs && mkdir -p $(BUILD)/x16cartfs
+	@X16EMU="$(X16EMU)" EMU_CART=$(BUILD)/x16test/LOGO.CRT EMU_FSROOT=$(BUILD)/x16cartfs \
+		TESTS="$${TESTS:-$(CART_TESTS)}" tools/emu_logo_test.sh $(BUILD)/x16test
 
 ucb-compare: $(HOST_BIN)
 	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)

@@ -28,7 +28,7 @@ jobs:
             | tar -xJ -C ~/opt
 
       - name: Build for Commander X16
-        run: make x16 LLVM_MOS=$HOME/opt/llvm-mos
+        run: make x16 cart LLVM_MOS=$HOME/opt/llvm-mos
 
       - name: Build and test on host
         run: make test HOST_CC=clang
@@ -40,3 +40,5 @@ jobs:
           path: |
             build/x16/*.PRG
             build/x16/LOGO.BNK
+            build/x16/LOGO.CRT
+            build/x16/LOGO.BIN

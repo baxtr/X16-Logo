@@ -66,7 +66,11 @@ Rules:
   proper tail calls so recursive spirals run forever.
 - **GC**: mark-and-sweep over fixed-size nodes with a free list; mark bits in a
   separate bitmap bank; non-recursive marking.
-- Future option: ROM cartridge build (cartridge banks 32–255).
+- ROM cartridge build (Step 8e): cartridge banks 32 on hold a boot bank,
+  then LOGO.PRG, LOGO.BNK and the library; the boot code copies the
+  program into RAM, where it runs as when loaded from the SD card, and
+  library files missing from the SD card are read from the cartridge
+  (`src/hal/x16/cart/boot.s`, `tools/make_cart.py`, `src/hal/x16/file.c`).
 
 ## 3. Language semantics (reference: UCBLogo)
 
@@ -380,8 +384,9 @@ another language (see §11, Forth), and free of GC interactions.
       pixels without a turtle (LINE SETPIXEL PIXEL FILLAT: done
       2026-12-16); 8d the 640x480 4-colour mode (SETRES HIRES LORES
       SETHIRESCOLORS SETDITHER: done 2026-12-16; code bank 15, minimum
-      RAM 256 KB)
-      turtles; 8d 640x480 4-colour mode; 8e ROM cartridge; then wrap-up
+      RAM 256 KB); 8e the ROM cartridge (`make cart`: LOGO.CRT and
+      LOGO.BIN, banks 32-43; boots with no SD card, the library read
+      from ROM: done 2026-12-16); then wrap-up
       and audit (with Tim's "make every command fail" checks). `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.
 - [ ] **Step 9 — Games.** Three loop styles, each with a demo program:

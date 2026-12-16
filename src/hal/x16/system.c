@@ -59,19 +59,27 @@ uint8_t  mem_bank_get(void) { return RAM_BANK; }
 
 #define BANK_SIG ((volatile uint8_t *)0xBFFC)   /* "LG", bank#, 0x5A */
 
+/* 'D' in LOGO.PRG as built; tools/make_cart.py makes it 'C' in the
+   cartridge's copy, whose boot code (cart/boot.s) has already put
+   LOGO.BNK in the banks. (Initialised, so it's in the PRG's image, and
+   volatile, so the compiler doesn't take it as always 'D'.) */
+__attribute__((used)) volatile char hal_code_source = 'D';
+
 bool hal_load_code(uint8_t first, uint8_t n)
 {
     uint8_t saved = RAM_BANK;
-    for (uint8_t i = 0; i < n; ++i) {   /* forget any earlier image */
-        RAM_BANK = (uint8_t)(first + i);
-        BANK_SIG[0] = 0;
+    if (hal_code_source != 'C') {
+        for (uint8_t i = 0; i < n; ++i) {   /* forget any earlier image */
+            RAM_BANK = (uint8_t)(first + i);
+            BANK_SIG[0] = 0;
+        }
+        /* headerless load (secondary address 2) to $A000; the KERNAL
+           moves on to the next bank each time it passes $BFFF */
+        cbm_k_setnam("LOGO.BNK");
+        cbm_k_setlfs(1, 8, 2);
+        RAM_BANK = first;
+        cbm_k_load(0, (void *)0xA000);
     }
-    /* headerless load (secondary address 2) to $A000; the KERNAL moves
-       on to the next bank each time it passes $BFFF */
-    cbm_k_setnam("LOGO.BNK");
-    cbm_k_setlfs(1, 8, 2);
-    RAM_BANK = first;
-    cbm_k_load(0, (void *)0xA000);
 
     bool ok = true;
     for (uint8_t i = 0; i < n; ++i) {

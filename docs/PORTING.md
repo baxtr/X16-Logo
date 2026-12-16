@@ -64,6 +64,11 @@ test/profiling hooks).
   and stack accessors; the same operations are in C in
   `src/core/heapraw.h`, `src/core/stack.h` and `src/core/heap.c`,
   used whenever `HAL_X16` is not defined.
+- **The cartridge build** (`make cart`; `src/hal/x16/cart/`,
+  `tools/make_cart.py`) is X16-only. Its one effect on the HAL is in
+  `src/hal/x16/file.c`: a library file not on the drive is read from
+  cartridge ROM. A port with the library built in (ROM, flash) can do
+  the same inside its `hal_fopen`.
 - **`ZEROPAGE`**, golden RAM (`$0400-$07FF`, see `memmap.h`) and the
   sound interrupt (`src/hal/x16/sndirq.s`) are X16 details.
 - **No recursion in C.** The 6502 hardware stack is 256 bytes, so the

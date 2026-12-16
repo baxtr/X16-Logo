@@ -41,7 +41,7 @@
 #define BANK_TURTLE 4   /* turtle engine and primitives */
 #define BANK_SPRITES 5  /* data: turtle sprite images (TURTLES.BIN) */
 #define BANK_DATA2 6    /* arrays, mutators, PRINT formatting */
-#define BANK_REPL 7     /* REPL, LOAD, the file HAL (later: editor, streams) */
+#define BANK_REPL 7     /* REPL, LOAD (later: editor, streams) */
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding; numbers to/from text */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
@@ -52,6 +52,7 @@
 #define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state */
 #define BANK_HIRES 15   /* the 640x480 mode (hal/hires.c, x16/screen.c); */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
+#define BANK_FILES 15   /* the X16 file HAL and the cartridge library (x16/file.c) */
 #define CODE_BANKS 15   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
